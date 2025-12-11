@@ -1,0 +1,48 @@
+specVersion: 0.0.5
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum
+    name: CTGOneV3
+    network: polygon-amoy
+    source:
+      address: "0x8329BBC3C6bD08f7dcb6F2ee257D02658838a3fB"
+      abi: CTGOneV3
+      startBlock: 0 # Update with actual deployment block
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Token
+        - Account
+        - Transfer
+        - Approval
+        - VestingSchedule
+        - Snapshot
+        - FeeCollected
+      abis:
+        - name: CTGOneV3
+          file: ./abis/CTGOneV3.json
+      eventHandlers:
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleTransfer
+        - event: Approval(indexed address,indexed address,uint256)
+          handler: handleApproval
+        - event: VestingScheduleCreated(indexed address,uint128,uint64)
+          handler: handleVestingScheduleCreated
+        - event: TokensReleased(indexed address,uint256)
+          handler: handleTokensReleased
+        - event: SnapshotCreated(indexed uint256)
+          handler: handleSnapshotCreated
+        - event: FeesCollected(indexed address,indexed address,uint256)
+          handler: handleFeesCollected
+        - event: AccountBlacklisted(indexed address,bool)
+          handler: handleAccountBlacklisted
+        - event: AccountWhitelisted(indexed address,bool)
+          handler: handleAccountWhitelisted
+        - event: Paused(address)
+          handler: handlePaused
+        - event: Unpaused(address)
+          handler: handleUnpaused
+      file: ./src/mapping.ts

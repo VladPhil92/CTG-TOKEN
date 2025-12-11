@@ -1,0 +1,10 @@
+{
+  "name": "ctg-emergency-pause",
+  "version": "1.0.0",
+  "description": "OpenZeppelin Defender Autotask for emergency pause",
+  "main": "index.js",
+  "dependencies": {
+    "@openzeppelin/defender-relay-client": "^1.52.0",
+    "ethers": "^6.9.0"
+  }
+}

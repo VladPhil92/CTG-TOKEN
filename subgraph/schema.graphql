@@ -1,0 +1,225 @@
+type Token @entity {
+  id: ID!
+  name: String!
+  symbol: String!
+  decimals: Int!
+  totalSupply: BigInt!
+  totalBurned: BigInt!
+  transferCount: BigInt!
+  holderCount: BigInt!
+  createdAt: BigInt!
+  updatedAt: BigInt!
+  
+  # Fee configuration
+  feesEnabled: Boolean!
+  transferFeePercentage: BigInt!
+  totalFeesCollected: BigInt!
+  
+  # Anti-whale configuration
+  antiWhaleEnabled: Boolean!
+  maxTransactionAmount: BigInt!
+  maxWalletAmount: BigInt!
+  
+  # State
+  paused: Boolean!
+  
+  # Relationships
+  accounts: [Account!]! @derivedFrom(field: "token")
+  transfers: [Transfer!]! @derivedFrom(field: "token")
+  snapshots: [Snapshot!]! @derivedFrom(field: "token")
+  vestingSchedules: [VestingSchedule!]! @derivedFrom(field: "token")
+}
+
+type Account @entity {
+  id: ID! # address
+  token: Token!
+  balance: BigInt!
+  
+  # Vesting
+  hasVesting: Boolean!
+  vestingSchedule: VestingSchedule
+  
+  # Restrictions
+  isBlacklisted: Boolean!
+  isWhitelisted: Boolean!
+  
+  # Activity
+  transfersSent: BigInt!
+  transfersReceived: BigInt!
+  totalSent: BigInt!
+  totalReceived: BigInt!
+  totalBurned: BigInt!
+  totalFeesCollected: BigInt!
+  
+  # Timestamps
+  firstTransferAt: BigInt!
+  lastTransferAt: BigInt!
+  
+  # Relationships
+  sentTransfers: [Transfer!]! @derivedFrom(field: "from")
+  receivedTransfers: [Transfer!]! @derivedFrom(field: "to")
+  approvals: [Approval!]! @derivedFrom(field: "owner")
+}
+
+type Transfer @entity {
+  id: ID! # txHash-logIndex
+  token: Token!
+  from: Account!
+  to: Account!
+  amount: BigInt!
+  fee: BigInt
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type Approval @entity {
+  id: ID! # owner-spender
+  token: Token!
+  owner: Account!
+  spender: Bytes!
+  amount: BigInt!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type VestingSchedule @entity {
+  id: ID! # beneficiary address
+  token: Token!
+  beneficiary: Account!
+  totalAmount: BigInt!
+  releasedAmount: BigInt!
+  startTime: BigInt!
+  duration: BigInt!
+  cliffDuration: BigInt!
+  
+  # Status
+  isActive: Boolean!
+  isComplete: Boolean!
+  
+  # History
+  releases: [VestingRelease!]! @derivedFrom(field: "vestingSchedule")
+  createdAt: BigInt!
+  createdAtBlock: BigInt!
+}
+
+type VestingRelease @entity {
+  id: ID! # txHash-logIndex
+  vestingSchedule: VestingSchedule!
+  beneficiary: Account!
+  amount: BigInt!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type Snapshot @entity {
+  id: ID! # snapshotId
+  token: Token!
+  snapshotId: BigInt!
+  totalSupply: BigInt!
+  accountCount: BigInt!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+  
+  # Snapshot balances
+  balances: [SnapshotBalance!]! @derivedFrom(field: "snapshot")
+}
+
+type SnapshotBalance @entity {
+  id: ID! # snapshotId-address
+  snapshot: Snapshot!
+  account: Account!
+  balance: BigInt!
+}
+
+type FeeCollected @entity {
+  id: ID! # txHash-logIndex
+  token: Token!
+  from: Account!
+  to: Account!
+  fee: BigInt!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type DailyStats @entity {
+  id: ID! # timestamp-day
+  token: Token!
+  date: Int!
+  
+  # Volume
+  transferCount: BigInt!
+  volumeTransferred: BigInt!
+  volumeBurned: BigInt!
+  feesCollected: BigInt!
+  
+  # Accounts
+  activeAccounts: BigInt!
+  newAccounts: BigInt!
+  
+  # Supply
+  totalSupply: BigInt!
+  holderCount: BigInt!
+}
+
+type HourlyStats @entity {
+  id: ID! # timestamp-hour
+  token: Token!
+  hour: Int!
+  
+  # Volume
+  transferCount: BigInt!
+  volumeTransferred: BigInt!
+  
+  # Accounts
+  activeAccounts: BigInt!
+}
+
+type Transaction @entity {
+  id: ID! # txHash
+  token: Token!
+  from: Bytes!
+  to: Bytes
+  value: BigInt
+  gasPrice: BigInt!
+  gasUsed: BigInt!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  
+  # Related entities
+  transfers: [Transfer!]! @derivedFrom(field: "transactionHash")
+}
+
+type BlacklistEvent @entity {
+  id: ID! # txHash-logIndex
+  token: Token!
+  account: Account!
+  blacklisted: Boolean!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type WhitelistEvent @entity {
+  id: ID! # txHash-logIndex
+  token: Token!
+  account: Account!
+  whitelisted: Boolean!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type PauseEvent @entity {
+  id: ID! # txHash-logIndex
+  token: Token!
+  paused: Boolean!
+  triggeredBy: Bytes!
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}

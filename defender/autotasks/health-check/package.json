@@ -1,0 +1,10 @@
+{
+  "name": "ctg-health-check",
+  "version": "1.0.0",
+  "description": "Daily health check for CTG One V3",
+  "main": "index.js",
+  "dependencies": {
+    "@openzeppelin/defender-relay-client": "^1.52.0",
+    "ethers": "^6.9.0"
+  }
+}

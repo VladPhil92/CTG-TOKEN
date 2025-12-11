@@ -1,0 +1,63 @@
+{
+  "deployment": {
+    "gasUsed": "1655943",
+    "blockNumber": 1
+  },
+  "operations": {
+    "transfers": [
+      {
+        "label": "Small (1,000 CTG)",
+        "amount": "1000000000000000000000",
+        "gasUsed": "53861"
+      },
+      {
+        "label": "Medium (100,000 CTG)",
+        "amount": "100000000000000000000000",
+        "gasUsed": "36773"
+      },
+      {
+        "label": "Large (1,000,000 CTG)",
+        "amount": "1000000000000000000000000",
+        "gasUsed": "36761"
+      }
+    ],
+    "approve": {
+      "amount": "1000000000000000000000000",
+      "gasUsed": "46429"
+    },
+    "transferFrom": {
+      "amount": "50000000000000000000000",
+      "gasUsed": "59884"
+    },
+    "burns": [
+      {
+        "label": "Small (1,000 CTG)",
+        "amount": "1000000000000000000000",
+        "gasUsed": "36070"
+      },
+      {
+        "label": "Medium (50,000 CTG)",
+        "amount": "50000000000000000000000",
+        "gasUsed": "36082"
+      },
+      {
+        "label": "Large (100,000 CTG)",
+        "amount": "100000000000000000000000",
+        "gasUsed": "36082"
+      }
+    ],
+    "burnFrom": {
+      "amount": "10000000000000000000000",
+      "gasUsed": "37332"
+    },
+    "pause": {
+      "gasUsed": "48294"
+    },
+    "unpause": {
+      "gasUsed": "26360"
+    },
+    "transferOwnership": {
+      "gasUsed": "28678"
+    }
+  }
+}

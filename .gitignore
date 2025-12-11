@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Build artifacts
+artifacts/
+cache/
+typechain-types/
+
+# Coverage
+coverage/
+coverage.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Secrets
+polygon_key.json
+*.key
+*.pem
+
+# Logs
+*.log
+npm-debug.log*
+
+# Deployment files (keep only in local)
+deployment-*.json

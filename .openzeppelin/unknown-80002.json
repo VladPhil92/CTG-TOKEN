@@ -1,0 +1,3118 @@
+{
+  "manifestVersion": "3.2",
+  "proxies": [
+    {
+      "address": "0xDf2d28728f4a9bB32A9edeF5f6b590d2654c3f6f",
+      "txHash": "0x97358722bb0101ca0e28e1e05f456a1adc20c538b7cb487c80e318f0375cd331",
+      "kind": "uups"
+    },
+    {
+      "address": "0x073f528e64CcD4672BfFBAEfa1E2D55793c42474",
+      "txHash": "0xb20667d866b78e7d2ffaa4cc2ac5b31c66c69608c76941d5d5fb0e81b17cf830",
+      "kind": "uups"
+    },
+    {
+      "address": "0x31424E1348d9b3BddBc67a44Ed050D458e0e91d8",
+      "txHash": "0x6331662bebde1abcfd419175a2fab46961701b988128d887ec8b496e031ae71e",
+      "kind": "uups"
+    },
+    {
+      "address": "0x0F7acadfd28883DE6618Cd2b1585bAF7809ebF75",
+      "txHash": "0xdafb745fa3d747092ef142cf4e0d41ff2cfd06fd4bc104ad0f780cad31d050cb",
+      "kind": "uups"
+    },
+    {
+      "address": "0x792cee38F41EA2FC2cff87c2b91FdD9D36122981",
+      "txHash": "0x85210224c03fff8e2fee4938bb1ee11d2d793a700e3807398ef476793c003f05",
+      "kind": "uups"
+    }
+  ],
+  "impls": {
+    "7584a178c0fbb5c8f4762e6e552a771fdad6417c6492048ba6b4bf8ced87056d": {
+      "address": "0xa3a3c074df64F03212BD164a1776C1BfDB290CC8",
+      "txHash": "0xc8f93fa4817374ffc872772f2784d46c4978c1b97af032bf4ff19aa96c17886f",
+      "layout": {
+        "solcVersion": "0.8.22",
+        "storage": [
+          {
+            "label": "accountingContract",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_address",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:49"
+          },
+          {
+            "label": "transferFeePercentage",
+            "offset": 20,
+            "slot": "0",
+            "type": "t_uint96",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:52"
+          },
+          {
+            "label": "feeRecipient",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_address",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:53"
+          },
+          {
+            "label": "maxTransactionAmount",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_uint128",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:56"
+          },
+          {
+            "label": "maxWalletAmount",
+            "offset": 16,
+            "slot": "2",
+            "type": "t_uint128",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:57"
+          },
+          {
+            "label": "feesEnabled",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_bool",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:60"
+          },
+          {
+            "label": "antiWhaleEnabled",
+            "offset": 1,
+            "slot": "3",
+            "type": "t_bool",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:61"
+          },
+          {
+            "label": "blacklistEnabled",
+            "offset": 2,
+            "slot": "3",
+            "type": "t_bool",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:62"
+          },
+          {
+            "label": "blacklisted",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:65"
+          },
+          {
+            "label": "whitelisted",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_mapping(t_address,t_bool)",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:66"
+          },
+          {
+            "label": "vestingSchedules",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_mapping(t_address,t_struct(VestingSchedule)16421_storage)",
+            "contract": "CTGOneV3",
+            "src": "contracts/CTGOneV3.sol:77"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_address,t_uint256))": {
+            "label": "mapping(address => mapping(address => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_struct(RoleData)26_storage)": {
+            "label": "mapping(bytes32 => struct AccessControlUpgradeable.RoleData)",
+            "numberOfBytes": "32"
+          },
+          "t_string_storage": {
+            "label": "string",
+            "numberOfBytes": "32"
+          },
+          "t_struct(AccessControlStorage)36_storage": {
+            "label": "struct AccessControlUpgradeable.AccessControlStorage",
+            "members": [
+              {
+                "label": "_roles",
+                "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ERC20Storage)296_storage": {
+            "label": "struct ERC20Upgradeable.ERC20Storage",
+            "members": [
+              {
+                "label": "_balances",
+                "type": "t_mapping(t_address,t_uint256)",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_allowances",
+                "type": "t_mapping(t_address,t_mapping(t_address,t_uint256))",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "_totalSupply",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "_name",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "_symbol",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "4"
+              }
+            ],
+            "numberOfBytes": "160"
+          },
+          "t_struct(InitializableStorage)147_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(PausableStorage)555_storage": {
+            "label": "struct PausableUpgradeable.PausableStorage",
+            "members": [
+              {
+                "label": "_paused",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(RoleData)26_storage": {
+            "label": "struct AccessControlUpgradeable.RoleData",
+            "members": [
+              {
+                "label": "hasRole",
+                "type": "t_mapping(t_address,t_bool)",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "adminRole",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_mapping(t_address,t_struct(VestingSchedule)16421_storage)": {
+            "label": "mapping(address => struct CTGOneV3.VestingSchedule)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(VestingSchedule)16421_storage": {
+            "label": "struct CTGOneV3.VestingSchedule",
+            "members": [
+              {
+                "label": "totalAmount",
+                "type": "t_uint128",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "releasedAmount",
+                "type": "t_uint128",
+                "offset": 16,
+                "slot": "0"
+              },
+              {
+                "label": "startTime",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "duration",
+                "type": "t_uint64",
+                "offset": 8,
+                "slot": "1"
+              },
+              {
+                "label": "cliffDuration",
+                "type": "t_uint64",
+                "offset": 16,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint128": {
+            "label": "uint128",
+            "numberOfBytes": "16"
+          },
+          "t_uint96": {
+            "label": "uint96",
+            "numberOfBytes": "12"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.AccessControl": [
+            {
+              "contract": "AccessControlUpgradeable",
+              "label": "_roles",
+              "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+              "src": "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol:62",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Pausable": [
+            {
+              "contract": "PausableUpgradeable",
+              "label": "_paused",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol:21",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.ERC20": [
+            {
+              "contract": "ERC20Upgradeable",
+              "label": "_balances",
+              "type": "t_mapping(t_address,t_uint256)",
+              "src": "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol:33",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "ERC20Upgradeable",
+              "label": "_allowances",
+              "type": "t_mapping(t_address,t_mapping(t_address,t_uint256))",
+              "src": "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol:35",
+              "offset": 0,
+              "slot": "1"
+            },
+            {
+              "contract": "ERC20Upgradeable",
+              "label": "_totalSupply",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol:37",
+              "offset": 0,
+              "slot": "2"
+            },
+            {
+              "contract": "ERC20Upgradeable",
+              "label": "_name",
+              "type": "t_string_storage",
+              "src": "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol:39",
+              "offset": 0,
+              "slot": "3"
+            },
+            {
+              "contract": "ERC20Upgradeable",
+              "label": "_symbol",
+              "type": "t_string_storage",
+              "src": "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol:40",
+              "offset": 0,
+              "slot": "4"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "0782a74043505568a1d03ef2641364aeea48c30b64b3ac82ab5999d46620f139": {
+      "address": "0xC9dbada511df0D9B2DF9d354Cf2de4717eDE2957",
+      "txHash": "0xb91a19a8456e92d3fd418c91436a918aa012d5585ddf713fefb6765e042d472b",
+      "layout": {
+        "solcVersion": "0.8.22",
+        "storage": [
+          {
+            "label": "ctgToken",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_contract(CTGOneV3)17359",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:115"
+          },
+          {
+            "label": "members",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_mapping(t_address,t_struct(MemberProfile)18613_storage)",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:118"
+          },
+          {
+            "label": "claimedRewards",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_mapping(t_address,t_mapping(t_uint256,t_bool))",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:119"
+          },
+          {
+            "label": "referrals",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_mapping(t_address,t_struct(Referral)18667_storage)",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:120"
+          },
+          {
+            "label": "partners",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_mapping(t_address,t_struct(PartnerConfig)18628_storage)",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:123"
+          },
+          {
+            "label": "partnerList",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_array(t_address)dyn_storage",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:124"
+          },
+          {
+            "label": "rewardsCatalog",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_array(t_struct(Reward)18658_storage)dyn_storage",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:127"
+          },
+          {
+            "label": "tierThresholds",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_mapping(t_enum(MembershipTier)18577,t_uint256)",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:130"
+          },
+          {
+            "label": "tierMultipliers",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_mapping(t_enum(MembershipTier)18577,t_uint256)",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:131"
+          },
+          {
+            "label": "tierCashbackRates",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_mapping(t_enum(MembershipTier)18577,t_uint256)",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:132"
+          },
+          {
+            "label": "currentSeasonalBonus",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_struct(SeasonalBonus)18640_storage",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:135"
+          },
+          {
+            "label": "basePointsPerToken",
+            "offset": 0,
+            "slot": "15",
+            "type": "t_uint256",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:138"
+          },
+          {
+            "label": "pointsExpiryDays",
+            "offset": 0,
+            "slot": "16",
+            "type": "t_uint256",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:139"
+          },
+          {
+            "label": "referralBonusPoints",
+            "offset": 0,
+            "slot": "17",
+            "type": "t_uint256",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:140"
+          },
+          {
+            "label": "welcomeBonusPoints",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_uint256",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:141"
+          },
+          {
+            "label": "lastRedemption",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_mapping(t_address,t_uint256)",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:144"
+          },
+          {
+            "label": "redemptionCooldown",
+            "offset": 0,
+            "slot": "20",
+            "type": "t_uint256",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:145"
+          },
+          {
+            "label": "dailyRedemptionLimit",
+            "offset": 0,
+            "slot": "21",
+            "type": "t_uint256",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:146"
+          },
+          {
+            "label": "dailyRedemptions",
+            "offset": 0,
+            "slot": "22",
+            "type": "t_mapping(t_address,t_mapping(t_uint256,t_uint256))",
+            "contract": "CTGRewards",
+            "src": "contracts/CTGRewards.sol:147"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_struct(RoleData)26_storage)": {
+            "label": "mapping(bytes32 => struct AccessControlUpgradeable.RoleData)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(AccessControlStorage)36_storage": {
+            "label": "struct AccessControlUpgradeable.AccessControlStorage",
+            "members": [
+              {
+                "label": "_roles",
+                "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(InitializableStorage)147_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)619_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(RoleData)26_storage": {
+            "label": "struct AccessControlUpgradeable.RoleData",
+            "members": [
+              {
+                "label": "hasRole",
+                "type": "t_mapping(t_address,t_bool)",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "adminRole",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_address)dyn_storage": {
+            "label": "address[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_enum(BookingCategory)18586)dyn_storage": {
+            "label": "enum CTGRewards.BookingCategory[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_struct(Reward)18658_storage)dyn_storage": {
+            "label": "struct CTGRewards.Reward[]",
+            "numberOfBytes": "32"
+          },
+          "t_contract(CTGOneV3)17359": {
+            "label": "contract CTGOneV3",
+            "numberOfBytes": "20"
+          },
+          "t_enum(BookingCategory)18586": {
+            "label": "enum CTGRewards.BookingCategory",
+            "members": [
+              "FLIGHT",
+              "HOTEL",
+              "CAR_RENTAL",
+              "CRUISE",
+              "TOUR_PACKAGE",
+              "RESTAURANT",
+              "ACTIVITY",
+              "TRANSPORT"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(MembershipTier)18577": {
+            "label": "enum CTGRewards.MembershipTier",
+            "members": [
+              "BRONZE",
+              "SILVER",
+              "GOLD",
+              "PLATINUM",
+              "DIAMOND"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(Season)18591": {
+            "label": "enum CTGRewards.Season",
+            "members": [
+              "REGULAR",
+              "LOW",
+              "HIGH",
+              "PEAK"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_mapping(t_address,t_mapping(t_uint256,t_bool))": {
+            "label": "mapping(address => mapping(uint256 => bool))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint256,t_uint256))": {
+            "label": "mapping(address => mapping(uint256 => uint256))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(MemberProfile)18613_storage)": {
+            "label": "mapping(address => struct CTGRewards.MemberProfile)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(PartnerConfig)18628_storage)": {
+            "label": "mapping(address => struct CTGRewards.PartnerConfig)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(Referral)18667_storage)": {
+            "label": "mapping(address => struct CTGRewards.Referral)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_uint256)": {
+            "label": "mapping(address => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(MembershipTier)18577,t_uint256)": {
+            "label": "mapping(enum CTGRewards.MembershipTier => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_bool)": {
+            "label": "mapping(uint256 => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_uint256)": {
+            "label": "mapping(uint256 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_string_storage": {
+            "label": "string",
+            "numberOfBytes": "32"
+          },
+          "t_struct(MemberProfile)18613_storage": {
+            "label": "struct CTGRewards.MemberProfile",
+            "members": [
+              {
+                "label": "totalPoints",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "availablePoints",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "lifetimePoints",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "tier",
+                "type": "t_enum(MembershipTier)18577",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "tierExpiryDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "lastActivityDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "joinDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "totalBookings",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "7"
+              },
+              {
+                "label": "totalSpent",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "8"
+              },
+              {
+                "label": "isVIP",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "9"
+              }
+            ],
+            "numberOfBytes": "320"
+          },
+          "t_struct(PartnerConfig)18628_storage": {
+            "label": "struct CTGRewards.PartnerConfig",
+            "members": [
+              {
+                "label": "name",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "walletAddress",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "basePointsMultiplier",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "cashbackPercentage",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "isActive",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "supportedCategories",
+                "type": "t_array(t_enum(BookingCategory)18586)dyn_storage",
+                "offset": 0,
+                "slot": "5"
+              }
+            ],
+            "numberOfBytes": "192"
+          },
+          "t_struct(Referral)18667_storage": {
+            "label": "struct CTGRewards.Referral",
+            "members": [
+              {
+                "label": "referrer",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "referralCount",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "totalEarned",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "lastReferralDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              }
+            ],
+            "numberOfBytes": "128"
+          },
+          "t_struct(Reward)18658_storage": {
+            "label": "struct CTGRewards.Reward",
+            "members": [
+              {
+                "label": "name",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "description",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "pointsCost",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "tokenValue",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "discountPercentage",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "isActive",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "availableQuantity",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "minimumTier",
+                "type": "t_enum(MembershipTier)18577",
+                "offset": 0,
+                "slot": "7"
+              }
+            ],
+            "numberOfBytes": "256"
+          },
+          "t_struct(SeasonalBonus)18640_storage": {
+            "label": "struct CTGRewards.SeasonalBonus",
+            "members": [
+              {
+                "label": "season",
+                "type": "t_enum(Season)18591",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "pointsMultiplier",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "cashbackBonus",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "startDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "endDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              }
+            ],
+            "numberOfBytes": "160"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol:43",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.AccessControl": [
+            {
+              "contract": "AccessControlUpgradeable",
+              "label": "_roles",
+              "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+              "src": "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol:62",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "397003387ca8e97f6492893b1ea66cc8ce1ee3513fedaadbf658b78c75b34b2f": {
+      "address": "0xa98F6Ed5AE8f51948BaB66863d4e04Bcb7739012",
+      "txHash": "0x452480d1b649d42d8f18d5d10edae4771d33a01aec3e1f664e4eae2d65089bdc",
+      "layout": {
+        "solcVersion": "0.8.22",
+        "storage": [
+          {
+            "label": "ctgToken",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_contract(CTGOneV3)17359",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:145"
+          },
+          {
+            "label": "rewardsContract",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_contract(CTGRewards)20240",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:146"
+          },
+          {
+            "label": "nextBookingId",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:149"
+          },
+          {
+            "label": "bookings",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_mapping(t_uint256,t_struct(Booking)13770_storage)",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:150"
+          },
+          {
+            "label": "paymentSplits",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_mapping(t_uint256,t_array(t_struct(PaymentSplit)13781_storage)dyn_storage)",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:151"
+          },
+          {
+            "label": "disputes",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_mapping(t_uint256,t_struct(Dispute)13803_storage)",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:152"
+          },
+          {
+            "label": "userBookings",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_mapping(t_address,t_array(t_uint256)dyn_storage)",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:153"
+          },
+          {
+            "label": "providerBookings",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_mapping(t_address,t_array(t_uint256)dyn_storage)",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:154"
+          },
+          {
+            "label": "serviceProviders",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_mapping(t_address,t_struct(ServiceProvider)13826_storage)",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:157"
+          },
+          {
+            "label": "providerList",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_array(t_address)dyn_storage",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:158"
+          },
+          {
+            "label": "cancellationRules",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_mapping(t_enum(RefundPolicy)13726,t_array(t_struct(CancellationRule)13831_storage)dyn_storage)",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:161"
+          },
+          {
+            "label": "platformCommission",
+            "offset": 0,
+            "slot": "11",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:164"
+          },
+          {
+            "label": "platformWallet",
+            "offset": 0,
+            "slot": "12",
+            "type": "t_address",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:165"
+          },
+          {
+            "label": "minEscrowDuration",
+            "offset": 0,
+            "slot": "13",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:166"
+          },
+          {
+            "label": "maxEscrowDuration",
+            "offset": 0,
+            "slot": "14",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:167"
+          },
+          {
+            "label": "disputeResolutionTime",
+            "offset": 0,
+            "slot": "15",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:168"
+          },
+          {
+            "label": "totalBookings",
+            "offset": 0,
+            "slot": "16",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:171"
+          },
+          {
+            "label": "totalEscrowValue",
+            "offset": 0,
+            "slot": "17",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:172"
+          },
+          {
+            "label": "totalRefundsIssued",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:173"
+          },
+          {
+            "label": "totalDisputesResolved",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_uint256",
+            "contract": "CTGBooking",
+            "src": "contracts/CTGBooking.sol:174"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_struct(RoleData)26_storage)": {
+            "label": "mapping(bytes32 => struct AccessControlUpgradeable.RoleData)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(AccessControlStorage)36_storage": {
+            "label": "struct AccessControlUpgradeable.AccessControlStorage",
+            "members": [
+              {
+                "label": "_roles",
+                "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(InitializableStorage)147_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)619_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(RoleData)26_storage": {
+            "label": "struct AccessControlUpgradeable.RoleData",
+            "members": [
+              {
+                "label": "hasRole",
+                "type": "t_mapping(t_address,t_bool)",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "adminRole",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_address)dyn_storage": {
+            "label": "address[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_struct(CancellationRule)13831_storage)dyn_storage": {
+            "label": "struct CTGBooking.CancellationRule[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_struct(PaymentSplit)13781_storage)dyn_storage": {
+            "label": "struct CTGBooking.PaymentSplit[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_uint256)dyn_storage": {
+            "label": "uint256[]",
+            "numberOfBytes": "32"
+          },
+          "t_contract(CTGOneV3)17359": {
+            "label": "contract CTGOneV3",
+            "numberOfBytes": "20"
+          },
+          "t_contract(CTGRewards)20240": {
+            "label": "contract CTGRewards",
+            "numberOfBytes": "20"
+          },
+          "t_enum(BookingStatus)13712": {
+            "label": "enum CTGBooking.BookingStatus",
+            "members": [
+              "PENDING",
+              "CONFIRMED",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED",
+              "DISPUTED",
+              "RESOLVED"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(DisputeReason)13732": {
+            "label": "enum CTGBooking.DisputeReason",
+            "members": [
+              "SERVICE_NOT_PROVIDED",
+              "QUALITY_ISSUE",
+              "CANCELLATION_DISPUTE",
+              "PRICE_DISPUTE",
+              "OTHER"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(RefundPolicy)13726": {
+            "label": "enum CTGBooking.RefundPolicy",
+            "members": [
+              "NON_REFUNDABLE",
+              "PARTIAL_REFUNDABLE",
+              "FULL_REFUNDABLE",
+              "FLEXIBLE"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(ServiceType)13721": {
+            "label": "enum CTGBooking.ServiceType",
+            "members": [
+              "FLIGHT",
+              "HOTEL",
+              "PACKAGE",
+              "CRUISE",
+              "CAR_RENTAL",
+              "ACTIVITY",
+              "RESTAURANT",
+              "TRANSPORT"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_mapping(t_address,t_array(t_uint256)dyn_storage)": {
+            "label": "mapping(address => uint256[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(ServiceProvider)13826_storage)": {
+            "label": "mapping(address => struct CTGBooking.ServiceProvider)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(RefundPolicy)13726,t_array(t_struct(CancellationRule)13831_storage)dyn_storage)": {
+            "label": "mapping(enum CTGBooking.RefundPolicy => struct CTGBooking.CancellationRule[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_array(t_struct(PaymentSplit)13781_storage)dyn_storage)": {
+            "label": "mapping(uint256 => struct CTGBooking.PaymentSplit[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(Booking)13770_storage)": {
+            "label": "mapping(uint256 => struct CTGBooking.Booking)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(Dispute)13803_storage)": {
+            "label": "mapping(uint256 => struct CTGBooking.Dispute)",
+            "numberOfBytes": "32"
+          },
+          "t_string_storage": {
+            "label": "string",
+            "numberOfBytes": "32"
+          },
+          "t_struct(Booking)13770_storage": {
+            "label": "struct CTGBooking.Booking",
+            "members": [
+              {
+                "label": "bookingId",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "traveler",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "serviceProvider",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "amount",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "escrowAmount",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "serviceType",
+                "type": "t_enum(ServiceType)13721",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "status",
+                "type": "t_enum(BookingStatus)13712",
+                "offset": 1,
+                "slot": "5"
+              },
+              {
+                "label": "bookingDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "serviceDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "7"
+              },
+              {
+                "label": "checkInDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "8"
+              },
+              {
+                "label": "checkOutDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "9"
+              },
+              {
+                "label": "bookingReference",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "10"
+              },
+              {
+                "label": "refundPolicy",
+                "type": "t_enum(RefundPolicy)13726",
+                "offset": 0,
+                "slot": "11"
+              },
+              {
+                "label": "refundDeadline",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "12"
+              },
+              {
+                "label": "cancellationFee",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "13"
+              },
+              {
+                "label": "pointsEarned",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "14"
+              },
+              {
+                "label": "cashbackIssued",
+                "type": "t_bool",
+                "offset": 1,
+                "slot": "14"
+              }
+            ],
+            "numberOfBytes": "480"
+          },
+          "t_struct(CancellationRule)13831_storage": {
+            "label": "struct CTGBooking.CancellationRule",
+            "members": [
+              {
+                "label": "hoursBeforeService",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "refundPercentage",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_struct(Dispute)13803_storage": {
+            "label": "struct CTGBooking.Dispute",
+            "members": [
+              {
+                "label": "bookingId",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "initiator",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "reason",
+                "type": "t_enum(DisputeReason)13732",
+                "offset": 20,
+                "slot": "1"
+              },
+              {
+                "label": "description",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "proposedResolution",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "createdAt",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "resolvedAt",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "isResolved",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "resolver",
+                "type": "t_address",
+                "offset": 1,
+                "slot": "6"
+              },
+              {
+                "label": "resolution",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "7"
+              }
+            ],
+            "numberOfBytes": "256"
+          },
+          "t_struct(PaymentSplit)13781_storage": {
+            "label": "struct CTGBooking.PaymentSplit",
+            "members": [
+              {
+                "label": "recipient",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "percentage",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "amount",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "isPaid",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "description",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "4"
+              }
+            ],
+            "numberOfBytes": "160"
+          },
+          "t_struct(ServiceProvider)13826_storage": {
+            "label": "struct CTGBooking.ServiceProvider",
+            "members": [
+              {
+                "label": "name",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "providerType",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "walletAddress",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "totalBookings",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "completedBookings",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "cancelledBookings",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "disputedBookings",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "averageRating",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "7"
+              },
+              {
+                "label": "isVerified",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "8"
+              },
+              {
+                "label": "isActive",
+                "type": "t_bool",
+                "offset": 1,
+                "slot": "8"
+              },
+              {
+                "label": "commission",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "9"
+              }
+            ],
+            "numberOfBytes": "320"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol:43",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.AccessControl": [
+            {
+              "contract": "AccessControlUpgradeable",
+              "label": "_roles",
+              "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+              "src": "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol:62",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "878c5f8f084bc15527a0affc22c99cf3afe3d4a690019b0d71224942fe76f2ce": {
+      "address": "0xFe0C7b99a330B913Ff10D0F0ff6443AbB9C46DEe",
+      "txHash": "0x9abb868ee3346e4c944022106e06af8d5fbd6d3d7696723ceb6263fe76f3e936",
+      "layout": {
+        "solcVersion": "0.8.22",
+        "storage": [
+          {
+            "label": "ctgToken",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_contract(CTGOneV3)17359",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:134"
+          },
+          {
+            "label": "rewardsContract",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_contract(CTGRewards)20240",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:135"
+          },
+          {
+            "label": "nextPoolId",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:138"
+          },
+          {
+            "label": "nextStakeId",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:139"
+          },
+          {
+            "label": "stakingPools",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_mapping(t_uint256,t_struct(StakingPool)20365_storage)",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:140"
+          },
+          {
+            "label": "activePoolIds",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_array(t_uint256)dyn_storage",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:141"
+          },
+          {
+            "label": "userStakes",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_mapping(t_address,t_mapping(t_uint256,t_struct(StakeInfo)20383_storage))",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:144"
+          },
+          {
+            "label": "userInfo",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_mapping(t_address,t_struct(UserStakingInfo)20415_storage)",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:145"
+          },
+          {
+            "label": "userStakeIds",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_mapping(t_address,t_array(t_uint256)dyn_storage)",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:146"
+          },
+          {
+            "label": "tierBenefits",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_mapping(t_enum(BenefitTier)20333,t_struct(TravelBenefit)20398_storage)",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:149"
+          },
+          {
+            "label": "tierThresholds",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_mapping(t_enum(BenefitTier)20333,t_uint256)",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:150"
+          },
+          {
+            "label": "seasonalAPYBonus",
+            "offset": 0,
+            "slot": "11",
+            "type": "t_mapping(t_enum(Season)20326,t_uint256)",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:153"
+          },
+          {
+            "label": "destinationAPYBonus",
+            "offset": 0,
+            "slot": "12",
+            "type": "t_mapping(t_enum(Destination)20319,t_uint256)",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:154"
+          },
+          {
+            "label": "totalValueLocked",
+            "offset": 0,
+            "slot": "13",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:157"
+          },
+          {
+            "label": "totalRewardsDistributed",
+            "offset": 0,
+            "slot": "14",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:158"
+          },
+          {
+            "label": "totalUniqueStakers",
+            "offset": 0,
+            "slot": "15",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:159"
+          },
+          {
+            "label": "rewardInterval",
+            "offset": 0,
+            "slot": "16",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:162"
+          },
+          {
+            "label": "compoundingInterval",
+            "offset": 0,
+            "slot": "17",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:163"
+          },
+          {
+            "label": "emergencyWithdrawPenalty",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:164"
+          },
+          {
+            "label": "earlyWithdrawPenalty",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_uint256",
+            "contract": "CTGStaking",
+            "src": "contracts/CTGStaking.sol:165"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_struct(RoleData)26_storage)": {
+            "label": "mapping(bytes32 => struct AccessControlUpgradeable.RoleData)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(AccessControlStorage)36_storage": {
+            "label": "struct AccessControlUpgradeable.AccessControlStorage",
+            "members": [
+              {
+                "label": "_roles",
+                "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(InitializableStorage)147_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)619_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(RoleData)26_storage": {
+            "label": "struct AccessControlUpgradeable.RoleData",
+            "members": [
+              {
+                "label": "hasRole",
+                "type": "t_mapping(t_address,t_bool)",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "adminRole",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_uint256)dyn_storage": {
+            "label": "uint256[]",
+            "numberOfBytes": "32"
+          },
+          "t_contract(CTGOneV3)17359": {
+            "label": "contract CTGOneV3",
+            "numberOfBytes": "20"
+          },
+          "t_contract(CTGRewards)20240": {
+            "label": "contract CTGRewards",
+            "numberOfBytes": "20"
+          },
+          "t_enum(BenefitTier)20333": {
+            "label": "enum CTGStaking.BenefitTier",
+            "members": [
+              "NONE",
+              "BRONZE",
+              "SILVER",
+              "GOLD",
+              "PLATINUM",
+              "DIAMOND"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(Destination)20319": {
+            "label": "enum CTGStaking.Destination",
+            "members": [
+              "GLOBAL",
+              "EUROPE",
+              "ASIA",
+              "AMERICAS",
+              "AFRICA",
+              "OCEANIA",
+              "CARIBBEAN",
+              "MEDITERRANEAN"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(PoolType)20310": {
+            "label": "enum CTGStaking.PoolType",
+            "members": [
+              "FLEXIBLE",
+              "LOCKED_30",
+              "LOCKED_90",
+              "LOCKED_180",
+              "LOCKED_365",
+              "DESTINATION",
+              "SEASONAL"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(Season)20326": {
+            "label": "enum CTGStaking.Season",
+            "members": [
+              "REGULAR",
+              "SPRING",
+              "SUMMER",
+              "AUTUMN",
+              "WINTER",
+              "HOLIDAY"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_mapping(t_address,t_array(t_uint256)dyn_storage)": {
+            "label": "mapping(address => uint256[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint256,t_struct(StakeInfo)20383_storage))": {
+            "label": "mapping(address => mapping(uint256 => struct CTGStaking.StakeInfo))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(UserStakingInfo)20415_storage)": {
+            "label": "mapping(address => struct CTGStaking.UserStakingInfo)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(BenefitTier)20333,t_struct(TravelBenefit)20398_storage)": {
+            "label": "mapping(enum CTGStaking.BenefitTier => struct CTGStaking.TravelBenefit)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(BenefitTier)20333,t_uint256)": {
+            "label": "mapping(enum CTGStaking.BenefitTier => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(Destination)20319,t_uint256)": {
+            "label": "mapping(enum CTGStaking.Destination => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(Season)20326,t_uint256)": {
+            "label": "mapping(enum CTGStaking.Season => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(StakeInfo)20383_storage)": {
+            "label": "mapping(uint256 => struct CTGStaking.StakeInfo)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(StakingPool)20365_storage)": {
+            "label": "mapping(uint256 => struct CTGStaking.StakingPool)",
+            "numberOfBytes": "32"
+          },
+          "t_string_storage": {
+            "label": "string",
+            "numberOfBytes": "32"
+          },
+          "t_struct(StakeInfo)20383_storage": {
+            "label": "struct CTGStaking.StakeInfo",
+            "members": [
+              {
+                "label": "amount",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "startTime",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "lastRewardTime",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "lockEndTime",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "poolId",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "accumulatedRewards",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "tier",
+                "type": "t_enum(BenefitTier)20333",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "isActive",
+                "type": "t_bool",
+                "offset": 1,
+                "slot": "6"
+              }
+            ],
+            "numberOfBytes": "224"
+          },
+          "t_struct(StakingPool)20365_storage": {
+            "label": "struct CTGStaking.StakingPool",
+            "members": [
+              {
+                "label": "name",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "poolType",
+                "type": "t_enum(PoolType)20310",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "totalStaked",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "capacity",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "baseAPY",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "bonusAPY",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "minStake",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "maxStake",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "7"
+              },
+              {
+                "label": "lockDuration",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "8"
+              },
+              {
+                "label": "isActive",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "9"
+              },
+              {
+                "label": "destination",
+                "type": "t_enum(Destination)20319",
+                "offset": 1,
+                "slot": "9"
+              },
+              {
+                "label": "season",
+                "type": "t_enum(Season)20326",
+                "offset": 2,
+                "slot": "9"
+              },
+              {
+                "label": "startTime",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "10"
+              },
+              {
+                "label": "endTime",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "11"
+              }
+            ],
+            "numberOfBytes": "384"
+          },
+          "t_struct(TravelBenefit)20398_storage": {
+            "label": "struct CTGStaking.TravelBenefit",
+            "members": [
+              {
+                "label": "discountPercentage",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "cashbackMultiplier",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "earlyAccessHours",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "prioritySupport",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "loungeAccess",
+                "type": "t_bool",
+                "offset": 1,
+                "slot": "3"
+              },
+              {
+                "label": "freeUpgrades",
+                "type": "t_bool",
+                "offset": 2,
+                "slot": "3"
+              },
+              {
+                "label": "companionDiscount",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              }
+            ],
+            "numberOfBytes": "160"
+          },
+          "t_struct(UserStakingInfo)20415_storage": {
+            "label": "struct CTGStaking.UserStakingInfo",
+            "members": [
+              {
+                "label": "totalStaked",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "totalRewardsEarned",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "totalRewardsClaimed",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "currentTier",
+                "type": "t_enum(BenefitTier)20333",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "stakingStartDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "lastActionDate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "activeStakeIds",
+                "type": "t_array(t_uint256)dyn_storage",
+                "offset": 0,
+                "slot": "6"
+              }
+            ],
+            "numberOfBytes": "224"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol:43",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.AccessControl": [
+            {
+              "contract": "AccessControlUpgradeable",
+              "label": "_roles",
+              "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+              "src": "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol:62",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    },
+    "3c8a3b6ae9f83f44d1871f1e66bc18ed4bc0c5c5c1e50b73f8c8aa42270e5bea": {
+      "address": "0xC62a847C8a8981320F69710D9C6a45ba5Aa7E442",
+      "txHash": "0x734e80944b7a86fa04b3d8191b50aca4ec35d1201c051b880954625006fabd96",
+      "layout": {
+        "solcVersion": "0.8.22",
+        "storage": [
+          {
+            "label": "ctgToken",
+            "offset": 0,
+            "slot": "0",
+            "type": "t_contract(CTGOneV3)17359",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:154"
+          },
+          {
+            "label": "nextTransactionId",
+            "offset": 0,
+            "slot": "1",
+            "type": "t_uint256",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:157"
+          },
+          {
+            "label": "transactions",
+            "offset": 0,
+            "slot": "2",
+            "type": "t_mapping(t_uint256,t_struct(Transaction)11722_storage)",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:158"
+          },
+          {
+            "label": "userTransactions",
+            "offset": 0,
+            "slot": "3",
+            "type": "t_mapping(t_address,t_array(t_uint256)dyn_storage)",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:159"
+          },
+          {
+            "label": "txHashToId",
+            "offset": 0,
+            "slot": "4",
+            "type": "t_mapping(t_bytes32,t_uint256)",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:160"
+          },
+          {
+            "label": "accountBalances",
+            "offset": 0,
+            "slot": "5",
+            "type": "t_mapping(t_address,t_struct(AccountBalance)11745_storage)",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:163"
+          },
+          {
+            "label": "taxReports",
+            "offset": 0,
+            "slot": "6",
+            "type": "t_mapping(t_address,t_mapping(t_uint256,t_struct(TaxReport)11774_storage))",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:164"
+          },
+          {
+            "label": "currentRates",
+            "offset": 0,
+            "slot": "7",
+            "type": "t_mapping(t_enum(Currency)11683,t_struct(ExchangeRate)11754_storage)",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:167"
+          },
+          {
+            "label": "priceHistory",
+            "offset": 0,
+            "slot": "8",
+            "type": "t_mapping(t_enum(Currency)11683,t_mapping(t_uint256,t_struct(PriceHistory)11807_storage))",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:168"
+          },
+          {
+            "label": "priceHistoryDates",
+            "offset": 0,
+            "slot": "9",
+            "type": "t_array(t_uint256)dyn_storage",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:169"
+          },
+          {
+            "label": "globalMetrics",
+            "offset": 0,
+            "slot": "10",
+            "type": "t_struct(VolumeMetrics)11791_storage",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:172"
+          },
+          {
+            "label": "currencyMetrics",
+            "offset": 0,
+            "slot": "18",
+            "type": "t_mapping(t_enum(Currency)11683,t_struct(VolumeMetrics)11791_storage)",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:173"
+          },
+          {
+            "label": "priceOracle",
+            "offset": 0,
+            "slot": "19",
+            "type": "t_address",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:176"
+          },
+          {
+            "label": "taxReportingThreshold",
+            "offset": 0,
+            "slot": "20",
+            "type": "t_uint256",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:177"
+          },
+          {
+            "label": "autoTrackingEnabled",
+            "offset": 0,
+            "slot": "21",
+            "type": "t_bool",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:178"
+          },
+          {
+            "label": "taxableTypes",
+            "offset": 0,
+            "slot": "22",
+            "type": "t_mapping(t_enum(TransactionType)11667,t_bool)",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:179"
+          },
+          {
+            "label": "costBasis",
+            "offset": 0,
+            "slot": "23",
+            "type": "t_mapping(t_address,t_array(t_struct(CostBasisEntry)11890_storage)dyn_storage)",
+            "contract": "CTGAccounting",
+            "src": "contracts/CTGAccounting.sol:182"
+          }
+        ],
+        "types": {
+          "t_address": {
+            "label": "address",
+            "numberOfBytes": "20"
+          },
+          "t_bool": {
+            "label": "bool",
+            "numberOfBytes": "1"
+          },
+          "t_bytes32": {
+            "label": "bytes32",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_bool)": {
+            "label": "mapping(address => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_struct(RoleData)26_storage)": {
+            "label": "mapping(bytes32 => struct AccessControlUpgradeable.RoleData)",
+            "numberOfBytes": "32"
+          },
+          "t_struct(AccessControlStorage)36_storage": {
+            "label": "struct AccessControlUpgradeable.AccessControlStorage",
+            "members": [
+              {
+                "label": "_roles",
+                "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(InitializableStorage)147_storage": {
+            "label": "struct Initializable.InitializableStorage",
+            "members": [
+              {
+                "label": "_initialized",
+                "type": "t_uint64",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "_initializing",
+                "type": "t_bool",
+                "offset": 8,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(ReentrancyGuardStorage)619_storage": {
+            "label": "struct ReentrancyGuardUpgradeable.ReentrancyGuardStorage",
+            "members": [
+              {
+                "label": "_status",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              }
+            ],
+            "numberOfBytes": "32"
+          },
+          "t_struct(RoleData)26_storage": {
+            "label": "struct AccessControlUpgradeable.RoleData",
+            "members": [
+              {
+                "label": "hasRole",
+                "type": "t_mapping(t_address,t_bool)",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "adminRole",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "1"
+              }
+            ],
+            "numberOfBytes": "64"
+          },
+          "t_uint256": {
+            "label": "uint256",
+            "numberOfBytes": "32"
+          },
+          "t_uint64": {
+            "label": "uint64",
+            "numberOfBytes": "8"
+          },
+          "t_array(t_struct(CostBasisEntry)11890_storage)dyn_storage": {
+            "label": "struct CTGAccounting.CostBasisEntry[]",
+            "numberOfBytes": "32"
+          },
+          "t_array(t_uint256)dyn_storage": {
+            "label": "uint256[]",
+            "numberOfBytes": "32"
+          },
+          "t_contract(CTGOneV3)17359": {
+            "label": "contract CTGOneV3",
+            "numberOfBytes": "20"
+          },
+          "t_enum(Currency)11683": {
+            "label": "enum CTGAccounting.Currency",
+            "members": [
+              "USD",
+              "EUR",
+              "GBP",
+              "JPY",
+              "CNY",
+              "AUD",
+              "CAD",
+              "CHF",
+              "MXN",
+              "BRL",
+              "MATIC",
+              "ETH",
+              "BTC",
+              "USDT",
+              "USDC"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_enum(TransactionType)11667": {
+            "label": "enum CTGAccounting.TransactionType",
+            "members": [
+              "TRANSFER",
+              "SWAP",
+              "PURCHASE",
+              "SALE",
+              "STAKING",
+              "UNSTAKING",
+              "REWARD",
+              "FEE",
+              "BURN",
+              "MINT",
+              "BOOKING",
+              "CASHBACK",
+              "REFUND"
+            ],
+            "numberOfBytes": "1"
+          },
+          "t_mapping(t_address,t_array(t_struct(CostBasisEntry)11890_storage)dyn_storage)": {
+            "label": "mapping(address => struct CTGAccounting.CostBasisEntry[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_array(t_uint256)dyn_storage)": {
+            "label": "mapping(address => uint256[])",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_mapping(t_uint256,t_struct(TaxReport)11774_storage))": {
+            "label": "mapping(address => mapping(uint256 => struct CTGAccounting.TaxReport))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_address,t_struct(AccountBalance)11745_storage)": {
+            "label": "mapping(address => struct CTGAccounting.AccountBalance)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_bytes32,t_uint256)": {
+            "label": "mapping(bytes32 => uint256)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(Currency)11683,t_mapping(t_uint256,t_struct(PriceHistory)11807_storage))": {
+            "label": "mapping(enum CTGAccounting.Currency => mapping(uint256 => struct CTGAccounting.PriceHistory))",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(Currency)11683,t_struct(ExchangeRate)11754_storage)": {
+            "label": "mapping(enum CTGAccounting.Currency => struct CTGAccounting.ExchangeRate)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(Currency)11683,t_struct(VolumeMetrics)11791_storage)": {
+            "label": "mapping(enum CTGAccounting.Currency => struct CTGAccounting.VolumeMetrics)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_enum(TransactionType)11667,t_bool)": {
+            "label": "mapping(enum CTGAccounting.TransactionType => bool)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(PriceHistory)11807_storage)": {
+            "label": "mapping(uint256 => struct CTGAccounting.PriceHistory)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(TaxReport)11774_storage)": {
+            "label": "mapping(uint256 => struct CTGAccounting.TaxReport)",
+            "numberOfBytes": "32"
+          },
+          "t_mapping(t_uint256,t_struct(Transaction)11722_storage)": {
+            "label": "mapping(uint256 => struct CTGAccounting.Transaction)",
+            "numberOfBytes": "32"
+          },
+          "t_string_storage": {
+            "label": "string",
+            "numberOfBytes": "32"
+          },
+          "t_struct(AccountBalance)11745_storage": {
+            "label": "struct CTGAccounting.AccountBalance",
+            "members": [
+              {
+                "label": "totalReceived",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "totalSent",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "totalFeesPaid",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "totalRewardsEarned",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "totalStaked",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "totalBurned",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "currentBalance",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "avgBuyPrice",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "7"
+              },
+              {
+                "label": "avgSellPrice",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "8"
+              },
+              {
+                "label": "realizedPnL",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "9"
+              },
+              {
+                "label": "unrealizedPnL",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "10"
+              }
+            ],
+            "numberOfBytes": "352"
+          },
+          "t_struct(CostBasisEntry)11890_storage": {
+            "label": "struct CTGAccounting.CostBasisEntry",
+            "members": [
+              {
+                "label": "amount",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "costPerToken",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "timestamp",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "transactionId",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              }
+            ],
+            "numberOfBytes": "128"
+          },
+          "t_struct(ExchangeRate)11754_storage": {
+            "label": "struct CTGAccounting.ExchangeRate",
+            "members": [
+              {
+                "label": "rate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "timestamp",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "oracle",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "isValid",
+                "type": "t_bool",
+                "offset": 20,
+                "slot": "2"
+              }
+            ],
+            "numberOfBytes": "96"
+          },
+          "t_struct(PriceHistory)11807_storage": {
+            "label": "struct CTGAccounting.PriceHistory",
+            "members": [
+              {
+                "label": "timestamp",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "openPrice",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "highPrice",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "lowPrice",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "closePrice",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "volume",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "quoteCurrency",
+                "type": "t_enum(Currency)11683",
+                "offset": 0,
+                "slot": "6"
+              }
+            ],
+            "numberOfBytes": "224"
+          },
+          "t_struct(TaxReport)11774_storage": {
+            "label": "struct CTGAccounting.TaxReport",
+            "members": [
+              {
+                "label": "account",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "year",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "totalIncome",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "totalExpenses",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "capitalGains",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "capitalLosses",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "netPnL",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "transactionIds",
+                "type": "t_array(t_uint256)dyn_storage",
+                "offset": 0,
+                "slot": "7"
+              },
+              {
+                "label": "finalized",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "8"
+              }
+            ],
+            "numberOfBytes": "288"
+          },
+          "t_struct(Transaction)11722_storage": {
+            "label": "struct CTGAccounting.Transaction",
+            "members": [
+              {
+                "label": "id",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "from",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "to",
+                "type": "t_address",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "amount",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "exchangeRate",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "currency",
+                "type": "t_enum(Currency)11683",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "valueInCurrency",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "txType",
+                "type": "t_enum(TransactionType)11667",
+                "offset": 0,
+                "slot": "7"
+              },
+              {
+                "label": "timestamp",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "8"
+              },
+              {
+                "label": "blockNumber",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "9"
+              },
+              {
+                "label": "txHash",
+                "type": "t_bytes32",
+                "offset": 0,
+                "slot": "10"
+              },
+              {
+                "label": "memo",
+                "type": "t_string_storage",
+                "offset": 0,
+                "slot": "11"
+              },
+              {
+                "label": "isTaxable",
+                "type": "t_bool",
+                "offset": 0,
+                "slot": "12"
+              },
+              {
+                "label": "gasUsed",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "13"
+              },
+              {
+                "label": "gasPriceGwei",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "14"
+              }
+            ],
+            "numberOfBytes": "480"
+          },
+          "t_struct(VolumeMetrics)11791_storage": {
+            "label": "struct CTGAccounting.VolumeMetrics",
+            "members": [
+              {
+                "label": "volume24h",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "0"
+              },
+              {
+                "label": "volume7d",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "1"
+              },
+              {
+                "label": "volume30d",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "2"
+              },
+              {
+                "label": "volumeTotal",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "3"
+              },
+              {
+                "label": "transactionCount24h",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "4"
+              },
+              {
+                "label": "transactionCount7d",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "5"
+              },
+              {
+                "label": "transactionCount30d",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "6"
+              },
+              {
+                "label": "transactionCountTotal",
+                "type": "t_uint256",
+                "offset": 0,
+                "slot": "7"
+              }
+            ],
+            "numberOfBytes": "256"
+          }
+        },
+        "namespaces": {
+          "erc7201:openzeppelin.storage.ReentrancyGuard": [
+            {
+              "contract": "ReentrancyGuardUpgradeable",
+              "label": "_status",
+              "type": "t_uint256",
+              "src": "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol:43",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.AccessControl": [
+            {
+              "contract": "AccessControlUpgradeable",
+              "label": "_roles",
+              "type": "t_mapping(t_bytes32,t_struct(RoleData)26_storage)",
+              "src": "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol:62",
+              "offset": 0,
+              "slot": "0"
+            }
+          ],
+          "erc7201:openzeppelin.storage.Initializable": [
+            {
+              "contract": "Initializable",
+              "label": "_initialized",
+              "type": "t_uint64",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:69",
+              "offset": 0,
+              "slot": "0"
+            },
+            {
+              "contract": "Initializable",
+              "label": "_initializing",
+              "type": "t_bool",
+              "src": "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol:73",
+              "offset": 8,
+              "slot": "0"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
