@@ -42,11 +42,17 @@ funds — its blast radius if compromised is "the token is frozen," not
   `[deployerAddress]` — a single EOA — while every log line and the saved
   deployment JSON called it a "multi-sig". That is not a multisig; a
   compromised or simply lost deployer key would have been a single point
-  of failure for the entire governance chain. **Fixed in this pass**: the
-  script now requires `SAFE_ADDRESS` (preferred) or a genuine
-  `MULTISIG_OWNERS` list of more than one independent address, and throws
-  before deploying anything if neither is set or if the only entry is the
-  deployer's own address.
+  of failure for the entire governance chain. **Fixed in this pass**, in
+  two rounds: the first fix still accepted a comma-separated list of
+  independent EOAs as an alternative to a Safe address, but an automated
+  review on this PR correctly pointed out that TimelockController's
+  proposer/executor roles are OR, not threshold — giving several EOAs
+  that role means any *one* of them alone can propose and execute, so a
+  list of EOAs is several independent single points of failure, not a
+  multisig, even though it looks like one from the config. The script now
+  requires `SAFE_ADDRESS` (a real deployed Safe/threshold-wallet address)
+  as the *only* accepted input, and throws before deploying anything if
+  it's unset or equals the deployer's own address.
 - **Not done in this pass, and out of scope for it**: actually deploying a
   Safe, actually running `deploy-with-governance.js`, or transferring any
   existing role on the live mainnet or testnet contracts to a timelock.

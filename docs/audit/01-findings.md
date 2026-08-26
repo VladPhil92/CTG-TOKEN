@@ -186,6 +186,31 @@ findings. Recommended as the next follow-up pass's starting point --
 run `slither . --config-file slither.config.json` locally to see the
 current list.
 
+### H9. `CTGAccounting`'s new `RECORDER_ROLE` grant and `maxOracleAge` (from E2/C2/C3 above) would silently break on an upgrade of an already-deployed proxy
+**Status: FIXED.** Flagged by a `chatgpt-codex-connector[bot]` review on
+this PR (two P2 comments) after the `recordTransaction()`/`autoTrackTransfer()`
+fixes above were pushed. Both `RECORDER_ROLE`'s grant to the admin and
+`maxOracleAge`'s `1 hours` default are set inside `initialize()`, which
+(by OpenZeppelin's `Initializable` design) only ever runs once, at first
+deployment. Upgrading an *already-initialized* `CTGAccounting` proxy to
+this PR's implementation does not re-run `initialize()`, so on such a
+proxy: (1) nobody would hold `RECORDER_ROLE`, so `recordTransaction()`
+would revert for everyone, including the existing admin who could call
+it before this PR; and (2) `maxOracleAge` would default to its zero
+value, which makes the staleness check
+(`block.timestamp - rate.timestamp > maxOracleAge`) true for *any*
+elapsed time since the last oracle update, silently disabling
+`autoTrackTransfer()` entirely rather than just skipping genuinely stale
+rates. Neither would revert loudly or be obvious without reading the
+code -- exactly the kind of silent regression this whole pass is trying
+to eliminate elsewhere. Added `migrateRecorderRoleAndOracleAge(address recorder)`,
+an OZ `reinitializer(2)`-guarded, `DEFAULT_ADMIN_ROLE`-gated migration
+function: callable exactly once per proxy, by an admin the original
+`initialize()` already granted the role to, to set `maxOracleAge` and
+grant `RECORDER_ROLE` on any proxy upgraded from before this PR. A fresh
+deployment doesn't need it (regular `initialize()` already covers both),
+and calling it afterward anyway is a safe no-op.
+
 ## MEDIUM
 
 ### M1. `npm ci` was broken on a clean checkout
@@ -196,10 +221,19 @@ dependencies". Pinned to `^1.0.10` (dev-only tool; existing
 `hardhat.config.js` `gasReporter` block is v1-API-compatible).
 
 ### M2. `scripts/deploy-with-governance.js` called a single EOA a "multisig"
-**Status: FIXED.** `MULTISIG_OWNERS` defaulted to `[deployerAddress]`.
-Script now requires `SAFE_ADDRESS` or a genuine multi-address
-`MULTISIG_OWNERS`, and throws rather than silently deploying
-single-key "governance". No governance deployment was run.
+**Status: FIXED, in two rounds.** `MULTISIG_OWNERS` defaulted to
+`[deployerAddress]`. First fix: require `SAFE_ADDRESS` or a genuine
+multi-address `MULTISIG_OWNERS` list, throwing rather than silently
+deploying single-key "governance". A `chatgpt-codex-connector[bot]`
+review on this PR then correctly flagged that first fix as still
+insufficient (tagged P1): `TimelockController`'s proposer/executor roles
+are OR, not threshold, so passing several independent EOAs still means
+any *one* of them alone can propose and execute -- several single points
+of failure, not a multisig, despite looking like one in the config.
+Second fix: removed the multi-EOA-list option entirely; the script now
+requires `SAFE_ADDRESS` (a real deployed Safe/threshold-wallet address)
+as the only accepted input. No governance deployment was run at any
+point (R0.1).
 
 ### M3. `SNAPSHOT_ROLE` referenced in deploy scripts for a feature `CTGOneV3` doesn't have
 **Status: FIXED.** `scripts/deploy-v3.js` and `scripts/deploy-with-governance.js`

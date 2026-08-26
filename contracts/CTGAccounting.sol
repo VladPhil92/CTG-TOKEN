@@ -275,6 +275,37 @@ contract CTGAccounting is
         taxableTypes[TransactionType.UNSTAKING] = true;
     }
 
+    /**
+     * @notice Migration for a proxy that was already initialized before
+     * RECORDER_ROLE and maxOracleAge existed in this contract.
+     * @dev initialize() (above) only ever runs once, at first deployment
+     * -- upgrading an already-initialized proxy to this implementation
+     * does NOT re-run it. Without this migration, such a proxy would end
+     * up with maxOracleAge == 0 (its zero-value default), which makes
+     * autoTrackTransfer()'s staleness check (block.timestamp - rate.timestamp
+     * > maxOracleAge) true for every rate, silently disabling all
+     * auto-tracking; and with nobody holding RECORDER_ROLE, so
+     * recordTransaction() would revert for the very admin who used to be
+     * able to call it. Callable exactly once per proxy (reinitializer(2)),
+     * only by an existing DEFAULT_ADMIN_ROLE holder -- which every
+     * already-initialized proxy already has from its original initialize()
+     * call. A fresh deployment on this contract version doesn't need it
+     * (initialize() already sets both), but calling it afterward is a safe
+     * no-op (_grantRole on an already-held role, and maxOracleAge reset to
+     * the same 1-hour default).
+     * @param recorder Address to grant RECORDER_ROLE to (pass address(0) to skip)
+     */
+    function migrateRecorderRoleAndOracleAge(address recorder)
+        external
+        reinitializer(2)
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        maxOracleAge = 1 hours;
+        if (recorder != address(0)) {
+            _grantRole(RECORDER_ROLE, recorder);
+        }
+    }
+
     // ============ Transaction Recording ============
 
     /**

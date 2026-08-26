@@ -21,38 +21,36 @@ async function main() {
     // Configuration
     const TIMELOCK_DELAY = 48 * 60 * 60; // 48 hours in seconds
 
-    // A single EOA (even the deployer's own address) is NOT a multisig.
-    // This must be a real Gnosis Safe (or equivalent contract wallet)
-    // address, or a genuine list of independent owner EOAs, supplied
-    // explicitly -- never defaulted. Fail closed rather than silently
-    // deploying governance controlled by one key.
+    // A real multisig means a deployed threshold wallet (e.g. a Gnosis
+    // Safe) that itself enforces N-of-M approval before it can act.
+    // Earlier versions of this script also accepted a comma-separated
+    // MULTISIG_OWNERS list of independent EOAs passed directly as
+    // TimelockController's proposers/executors -- but TimelockController's
+    // role checks are OR, not threshold: giving 3 EOAs the proposer/executor
+    // role means any ONE of them alone can schedule and execute an
+    // operation, with no requirement that the others agree. That is 3
+    // independent single points of failure, not a multisig, even though it
+    // looks like one from the config. Only a single Safe address (or
+    // equivalent threshold-wallet contract) closes that gap, so that's now
+    // the only accepted input. Fail closed rather than silently deploying
+    // governance an attacker can compromise via any one of several keys.
     const SAFE_ADDRESS = process.env.SAFE_ADDRESS;
-    const MULTISIG_OWNERS_ENV = process.env.MULTISIG_OWNERS; // comma-separated addresses, used only if SAFE_ADDRESS is not set
 
-    let MULTISIG_OWNERS;
-    if (SAFE_ADDRESS) {
-        MULTISIG_OWNERS = [SAFE_ADDRESS];
-    } else if (MULTISIG_OWNERS_ENV) {
-        MULTISIG_OWNERS = MULTISIG_OWNERS_ENV.split(",").map((a) => a.trim()).filter(Boolean);
-    } else {
-        MULTISIG_OWNERS = [];
-    }
-
-    if (MULTISIG_OWNERS.length === 0) {
+    if (!SAFE_ADDRESS) {
         throw new Error(
-            "Refusing to deploy governance: no SAFE_ADDRESS or MULTISIG_OWNERS env var set. " +
-            "Set SAFE_ADDRESS to a deployed Gnosis Safe address, or MULTISIG_OWNERS to a comma-separated " +
-            "list of independent owner addresses. A single deployer EOA is not a multisig -- see " +
-            "docs/security/GOVERNANCE_ARCHITECTURE.md."
+            "Refusing to deploy governance: no SAFE_ADDRESS env var set. Set it to a deployed " +
+            "Gnosis Safe (or equivalent threshold-wallet) address. A list of individual EOA " +
+            "owners passed directly to the Timelock is NOT a multisig -- each one could act " +
+            "alone -- see docs/security/GOVERNANCE_ARCHITECTURE.md."
         );
     }
-    if (MULTISIG_OWNERS.length === 1 && MULTISIG_OWNERS[0].toLowerCase() === deployerAddress.toLowerCase()) {
+    if (SAFE_ADDRESS.toLowerCase() === deployerAddress.toLowerCase()) {
         throw new Error(
-            "Refusing to deploy governance: the only configured owner is the deployer's own address. " +
-            "That is a single EOA, not a multisig. Set SAFE_ADDRESS to a real Safe, or provide multiple " +
-            "independent MULTISIG_OWNERS."
+            "Refusing to deploy governance: SAFE_ADDRESS is the deployer's own EOA. " +
+            "That is a single key, not a multisig. Set SAFE_ADDRESS to a real deployed Safe."
         );
     }
+    const MULTISIG_OWNERS = [SAFE_ADDRESS];
 
     // Step 1: Deploy Timelock Controller
     console.log("📋 Step 1: Deploying Timelock Controller...");
