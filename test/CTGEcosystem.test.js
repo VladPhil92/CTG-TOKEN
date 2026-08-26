@@ -109,7 +109,7 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       
       // Check fee recipient received fee
       expect(await ctgToken.balanceOf(owner.address)).to.be.closeTo(
-        INITIAL_SUPPLY.sub(ethers.parseEther("200000")).add(fee),
+        INITIAL_SUPPLY - ethers.parseEther("200000") + fee,
         ethers.parseEther("1")
       );
     });
@@ -168,7 +168,7 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       );
       
       const finalBalance = await ctgToken.balanceOf(user1.address);
-      expect(finalBalance.sub(initialBalance)).to.be.closeTo(
+      expect(finalBalance - initialBalance).to.be.closeTo(
         expectedCashback,
         ethers.parseEther("5") // Allow 0.5% variance
       );
@@ -245,7 +245,7 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       await ctgBooking.connect(user1).cancelBooking(1);
       
       const finalBalance = await ctgToken.balanceOf(user1.address);
-      const refund = finalBalance.sub(initialBalance);
+      const refund = finalBalance - initialBalance;
       
       // Should get most of the amount back (minus small platform fee)
       expect(refund).to.be.gte(ethers.parseEther("900"));
@@ -297,7 +297,7 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       const rewards = await ctgStaking.calculateRewards(user1.address, 1);
       
       // Should have accrued approximately 10% APY for 30 days
-      const expectedRewards = stakeAmount.mul(1000).div(10000).mul(30).div(365);
+      const expectedRewards = (stakeAmount * 1000n / 10000n) * 30n / 365n;
       expect(rewards).to.be.closeTo(expectedRewards, ethers.parseEther("1"));
     });
     
