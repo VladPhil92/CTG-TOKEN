@@ -166,24 +166,45 @@ Rewrote as plain BigInt arithmetic. This is what let H2/H3's fixes
 actually get verified by the existing test suite (2 previously-panicking
 integration tests now pass).
 
-### M6. Two test failures now surface a real numeric mismatch instead of a syntax error
-**Status: DOCUMENTED, not fixed.** After M5's fix, "Should apply fees when
-enabled" and "Should issue cashback correctly" in
-`test/CTGEcosystem.test.js` fail on assertion value mismatches (not
-crashes). This looks like a pre-existing incorrect expected-value in the
-test itself rather than a contract bug, but this pass did not have enough
-context on the intended fee/cashback economics to confidently say which
-side (test or contract) is wrong, so it was left rather than guessed at.
+### M6. Two test failures surfaced a real numeric mismatch instead of a syntax error
+**Status: FIXED.** After M5's fix, "Should apply fees when enabled" and
+"Should issue cashback correctly" in `test/CTGEcosystem.test.js` failed on
+assertion value mismatches (not crashes) -- both confirmed to be incorrect
+expected values in the test itself, not contract bugs:
+- The fee test's expected fee-recipient balance only subtracted the two
+  100,000 CTG transfers to `user1`/`user2` in the shared `beforeEach`, not
+  the additional 1,000,000 CTG sent to `ctgStaking` for reward funding in
+  that same `beforeEach` -- off by exactly that 1,000,000.
+- The cashback test expected 1% ("Bronze tier" rate) but
+  `CTGRewards.issueCashback()` uses
+  `max(tierCashbackRates[tier], partner.cashbackPercentage)`, and the
+  test's own `beforeEach` registers the partner with a 2% rate, which
+  wins. Actual output (20 CTG on a 1000 CTG booking) was exactly 2% --
+  correct contract behavior, wrong test expectation.
 
 ### M7. Two more pre-existing test failures, unrelated to any finding above
-**Status: DOCUMENTED, not fixed.** "Should provide travel benefits based on
-tier" (`CTGStaking.createPool` reverts `InvalidAmount()`) and "Should
-complete full travel booking flow with rewards" (`CTGBooking._createBooking`
-reverts `InvalidDates()`, most likely a time-travel/test-ordering issue
-where an earlier test's `time.increase()` pushes the chain's clock past a
-date this later test assumed was still in the future). Both fail
-identically before and after this pass's changes; not caused by anything
-fixed or touched here.
+**Status: FIXED.** Both confirmed to be test setup bugs, not contract bugs:
+- "Should provide travel benefits based on tier": the shared pool in this
+  describe block's `beforeEach` had `maxStake = 10,000 CTG`, but the test
+  tried to stake 50,000 CTG in one call to reach Gold tier, exceeding the
+  pool's own per-stake cap (`CTGStaking.stake` correctly reverted
+  `InvalidAmount()`). Raised the shared pool's `maxStake` to 100,000.
+- "Should complete full travel booking flow with rewards" had three
+  independent bugs, found one at a time as each was fixed and the next
+  became visible: (1) `serviceDate` was computed from real wall-clock
+  `Date.now()` rather than the Hardhat chain's own clock, and this describe
+  block doesn't reset chain state between tests, so by the time this test
+  ran the chain's `block.timestamp` (advanced by earlier tests'
+  `time.increase()` calls) could already be past a `Date.now()`-based
+  `serviceDate` -- switched to `(await time.latest()) + 7 * ONE_DAY`;
+  (2) `completeBooking()`'s provider-triggered auto-complete path requires
+  `block.timestamp >= serviceDate + 1 days`, but the test only advanced
+  time by exactly 7 days (== `serviceDate`, not `serviceDate + 1 day`) --
+  advanced by 8 days instead; (3) the booking's cashback payout
+  (`completeBooking` -> `_processRewards` -> `CTGRewards.issueCashback`)
+  reverted with `ERC20InsufficientBalance` because this test, unlike the
+  standalone cashback test, never funded `CTGRewards` with any CTG --
+  added the same funding transfer the other test already uses.
 
 ## LOW / INFO
 

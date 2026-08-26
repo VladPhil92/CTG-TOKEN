@@ -6,16 +6,21 @@ were verified in this pass, not assumed.
 
 - [x] `npm ci` works on a clean checkout
 - [x] `npx hardhat compile` works (58 Solidity files, no errors)
-- [x] Unit/integration tests run: **107/111 passing** (up from 104/111 at
-      baseline; remaining 4 are pre-existing, documented in
-      `01-findings.md` M6/M7, not caused by anything in this pass)
+- [x] Unit/integration tests run: **111/111 passing** (up from 104/111 at
+      baseline; the remaining 7 were fixed across this pass -- 3 ethers
+      v5-vs-v6 syntax bugs (M5), 2 incorrect expected values (M6), 2 test
+      setup gaps in staking/booking fixtures (M7) -- see `01-findings.md`)
 - [ ] Security tests (Slither, `npm audit`, `npm run test:coverage`) — not
       run in this pass; `.github/workflows/mainnet-release.yml` runs
       Slither on `workflow_dispatch` but that workflow was not triggered
       here. **Run before treating anything as mainnet-ready.**
-- [ ] CI passes end-to-end on GitHub Actions — fixes were verified locally
-      (`npm ci`, compile, test); the workflow itself was not executed on
-      GitHub in this pass since that requires a push/PR event.
+- [ ] CI passes end-to-end on GitHub Actions — this PR's own CI runs caught
+      two real pre-existing gaps this pass fixed: no solhint/ESLint config
+      existed at all (Lint Code job always failed), and 7 of the 111 tests
+      were failing for reasons unrelated to any change in this PR (see
+      `01-findings.md` M5-M7). Both are fixed and verified locally
+      (`npm ci`, solhint, eslint, hardhat test all exit 0); waiting on the
+      next GitHub Actions run on this PR to confirm end-to-end.
 - [x] No automatic Mainnet deployment exists in CI (`C1`, fixed)
 - [ ] Mainnet contract is fully registered in a source of truth — partially
       done: `deployments/polygon-mainnet.json` records everything that
