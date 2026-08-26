@@ -125,7 +125,18 @@ jobs:
     name: Security Audit
     runs-on: ubuntu-latest
     needs: compile
-    
+    # github/codeql-action/upload-sarif below needs security-events: write
+    # on the GITHUB_TOKEN to upload results.sarif; contents: read is the
+    # (otherwise implicit) permission actions/checkout needs. No
+    # permissions: block existed anywhere in this workflow, so on a repo
+    # with restrictive default token permissions the upload step failed
+    # with "Resource not accessible by integration" -- confirmed via this
+    # PR's own CI run. Scoped to just this job (least privilege) rather
+    # than granted workflow-wide.
+    permissions:
+      contents: read
+      security-events: write
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
