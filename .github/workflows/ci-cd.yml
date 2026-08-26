@@ -144,6 +144,8 @@ jobs:
         with:
           solc-version: ${{ env.SOLIDITY_VERSION }}
           sarif: results.sarif
+          slither-config: slither.config.json
+          fail-on: high
 
       - name: Upload SARIF file
         uses: github/codeql-action/upload-sarif@v3

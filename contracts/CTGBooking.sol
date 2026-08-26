@@ -5,6 +5,8 @@ import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol"
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "./CTGOneV3.sol";
 import "./CTGRewards.sol";
 
@@ -19,6 +21,8 @@ contract CTGBooking is
     UUPSUpgradeable,
     ReentrancyGuardUpgradeable
 {
+    using SafeERC20 for IERC20;
+
     // ============ Custom Errors ============
     error InvalidAddress();
     error InvalidAmount();
@@ -325,7 +329,7 @@ contract CTGBooking is
         uint256 bookingId = nextBookingId++;
 
         // Transfer tokens to escrow
-        ctgToken.transferFrom(traveler, address(this), amount);
+        IERC20(address(ctgToken)).safeTransferFrom(traveler, address(this), amount);
 
         // refundDeadline is normally "24h before service", but serviceDate
         // is only guaranteed to be >= block.timestamp above, not >= 24h in
@@ -537,8 +541,8 @@ contract CTGBooking is
             uint256 commission = (providerAmount * platformCommission) / 10000;
             uint256 netAmount = providerAmount - commission;
             
-            ctgToken.transfer(booking.serviceProvider, netAmount);
-            ctgToken.transfer(platformWallet, commission);
+            IERC20(address(ctgToken)).safeTransfer(booking.serviceProvider, netAmount);
+            IERC20(address(ctgToken)).safeTransfer(platformWallet, commission);
             booking.escrowAmount = 0;
         }
         
@@ -594,7 +598,7 @@ contract CTGBooking is
         
         if (amount > booking.escrowAmount) revert InsufficientEscrow();
         
-        ctgToken.transfer(booking.traveler, amount);
+        IERC20(address(ctgToken)).safeTransfer(booking.traveler, amount);
         booking.escrowAmount -= amount;
         booking.status = BookingStatus.REFUNDED;
         totalRefundsIssued += amount;
@@ -621,8 +625,8 @@ contract CTGBooking is
             uint256 commission = (amount * platformCommission) / 10000;
             uint256 netAmount = amount - commission;
             
-            ctgToken.transfer(booking.serviceProvider, netAmount);
-            ctgToken.transfer(platformWallet, commission);
+            IERC20(address(ctgToken)).safeTransfer(booking.serviceProvider, netAmount);
+            IERC20(address(ctgToken)).safeTransfer(platformWallet, commission);
             
             emit PaymentReleased(bookingId, netAmount);
         }
@@ -640,7 +644,7 @@ contract CTGBooking is
         
         for (uint256 i = 0; i < splits.length; i++) {
             if (!splits[i].isPaid) {
-                ctgToken.transfer(splits[i].recipient, splits[i].amount);
+                IERC20(address(ctgToken)).safeTransfer(splits[i].recipient, splits[i].amount);
                 splits[i].isPaid = true;
                 
                 emit PaymentSplitExecuted(bookingId, splits[i].recipient, splits[i].amount);
@@ -765,8 +769,8 @@ contract CTGBooking is
             uint256 commission = (booking.escrowAmount * platformCommission) / 10000;
             uint256 netAmount = booking.escrowAmount - commission;
             
-            ctgToken.transfer(booking.serviceProvider, netAmount);
-            ctgToken.transfer(platformWallet, commission);
+            IERC20(address(ctgToken)).safeTransfer(booking.serviceProvider, netAmount);
+            IERC20(address(ctgToken)).safeTransfer(platformWallet, commission);
             booking.escrowAmount = 0;
         }
         
@@ -903,9 +907,15 @@ contract CTGBooking is
         onlyRole(DEFAULT_ADMIN_ROLE) 
     {
         if (token == address(0)) {
+            // Reviewed: Slither flags any unconditional ETH send to
+            // msg.sender as arbitrary-send-eth, but this function is
+            // gated onlyRole(DEFAULT_ADMIN_ROLE) -- msg.sender here is
+            // always an admin recovering accidentally-sent native
+            // currency, not an arbitrary caller.
+            // slither-disable-next-line arbitrary-send-eth
             payable(msg.sender).transfer(amount);
         } else {
-            CTGOneV3(token).transfer(msg.sender, amount);
+            IERC20(token).safeTransfer(msg.sender, amount);
         }
     }
 

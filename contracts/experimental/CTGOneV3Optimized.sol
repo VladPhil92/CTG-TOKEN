@@ -3,6 +3,7 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20BurnableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20PausableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
@@ -29,8 +30,10 @@ contract CTGOneV3Optimized is
     ERC20BurnableUpgradeable,
     ERC20PausableUpgradeable,
     AccessControlUpgradeable,
-    UUPSUpgradeable 
+    UUPSUpgradeable
 {
+    using SafeERC20 for IERC20;
+
     // ============ Custom Errors (Gas Optimization) ============
     error InvalidAddress();
     error InsufficientBalance();
@@ -302,7 +305,7 @@ contract CTGOneV3Optimized is
         if (token == address(0)) {
             payable(msg.sender).transfer(amount);
         } else {
-            IERC20(token).transfer(msg.sender, amount);
+            IERC20(token).safeTransfer(msg.sender, amount);
         }
         emit EmergencyWithdraw(token, amount);
     }

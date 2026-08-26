@@ -5,6 +5,8 @@ import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol"
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "./CTGOneV3.sol";
 
 /**
@@ -12,12 +14,14 @@ import "./CTGOneV3.sol";
  * @notice Complete loyalty program for travel and tourism industry
  * @dev Manages points, tiers, cashback, and partner integrations
  */
-contract CTGRewards is 
+contract CTGRewards is
     Initializable,
     AccessControlUpgradeable,
     UUPSUpgradeable,
     ReentrancyGuardUpgradeable
 {
+    using SafeERC20 for IERC20;
+
     // ============ Custom Errors ============
     error InvalidAddress();
     error InsufficientPoints();
@@ -368,7 +372,7 @@ contract CTGRewards is
         
         // Transfer CTG tokens if applicable
         if (reward.tokenValue > 0) {
-            ctgToken.transfer(msg.sender, reward.tokenValue);
+            IERC20(address(ctgToken)).safeTransfer(msg.sender, reward.tokenValue);
         }
         
         emit PointsRedeemed(msg.sender, reward.pointsCost, rewardId);
@@ -412,7 +416,7 @@ contract CTGRewards is
         }
         
         // Transfer cashback in CTG tokens
-        ctgToken.transfer(member, cashback);
+        IERC20(address(ctgToken)).safeTransfer(member, cashback);
         
         emit CashbackIssued(member, cashback, category);
         
@@ -628,9 +632,14 @@ contract CTGRewards is
         onlyRole(DEFAULT_ADMIN_ROLE) 
     {
         if (token == address(0)) {
+            // Reviewed: onlyRole(DEFAULT_ADMIN_ROLE)-gated, msg.sender is
+            // always an admin recovering accidentally-sent native
+            // currency -- see the identical pattern's note in
+            // CTGBooking.emergencyWithdraw.
+            // slither-disable-next-line arbitrary-send-eth
             payable(msg.sender).transfer(amount);
         } else {
-            CTGOneV3(token).transfer(msg.sender, amount);
+            IERC20(token).safeTransfer(msg.sender, amount);
         }
     }
 

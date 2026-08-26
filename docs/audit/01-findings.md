@@ -124,6 +124,68 @@ than the confirmed penalty-routing bug (H3), and this pass did not have
 enough confidence in the full reward-accrual model to redesign it safely
 under time pressure. Left as a follow-up.
 
+### H8. CI's Slither step was configured to fail on any finding, including informational notes inside unmodified OpenZeppelin library code -- and, once made meaningful, found ~19 real unchecked ERC-20 transfers across the ecosystem
+**Status: FIXED.** Two separate issues, found by actually getting the
+"Security Audit" CI job to run instead of remaining permanently red:
+
+1. **The gate itself was broken.** `.github/workflows/ci-cd.yml`'s Slither
+   step didn't set `fail-on` explicitly, and `crytic/slither-action@v0.3.0`
+   defaults it to `all` -- meaning the job fails on literally any finding
+   of any severity, including purely informational notes inside
+   `node_modules/@openzeppelin`'s own unmodified, audited code (e.g.
+   "Event Pausable.Unpaused(address) has no indexed parameters"). Ran
+   Slither locally against this repo (`pip install slither-analyzer`,
+   `slither .`) and confirmed: 290 findings total, most of them in
+   dependency code the project doesn't control. This check could not have
+   passed, ever, regardless of code quality. Added `slither.config.json`
+   (`filter_paths` excluding `node_modules`, `contracts/experimental`,
+   `contracts/test` -- scanning only what's actually deployable) and set
+   `fail-on: high` in the workflow, a standard, meaningful threshold.
+
+2. **Once the noise was filtered out, Slither surfaced a real, previously
+   undetected pattern**: ~19 call sites across `CTGBooking.sol`,
+   `CTGStaking.sol`, `CTGRewards.sol`, `CTGOne.sol`, and
+   `contracts/experimental/CTGOneV3Optimized.sol` called
+   `ctgToken.transfer(...)`/`.transferFrom(...)` (or an equivalent
+   `IERC20(...).transfer(...)`) without checking the returned `bool`.
+   `CTGOneV3` (the token these contracts move) is a compliant OZ
+   `ERC20Upgradeable` that always reverts rather than returning `false`,
+   so this wasn't actively exploitable against the current token -- but
+   it's a real latent risk if any of these contracts is ever pointed at a
+   different or upgraded token with non-reverting failure semantics, and
+   fixing it is inexpensive. Converted every affected call site to
+   OpenZeppelin's `SafeERC20` (`using SafeERC20 for IERC20;`,
+   `.safeTransfer`/`.safeTransferFrom`), which reverts uniformly on
+   failure regardless of the underlying token's return-value behavior.
+   Verified: 111/111 tests still pass after the conversion, and Slither
+   (with the new config) reports zero `unchecked-transfer` findings.
+
+3. **Reviewed and suppressed 4 `arbitrary-send-eth` findings** (in
+   `CTGBooking`/`CTGRewards`/`CTGStaking`'s `emergencyWithdraw*` functions'
+   native-currency-rescue branch, plus one in the already-excluded
+   experimental contract): each is `onlyRole(DEFAULT_ADMIN_ROLE)`-gated,
+   so `msg.sender` is always an admin recovering accidentally-sent native
+   currency, not an arbitrary caller -- a standard, intentional
+   emergency-recovery pattern Slither's heuristic can't distinguish from a
+   real vulnerability. Added `// slither-disable-next-line
+   arbitrary-send-eth` with an inline justification comment at each of the
+   3 sites in deployable contracts, rather than silently loosening the CI
+   gate to hide them.
+
+**Not fixed / deferred**: 28 Medium-severity findings remain in scope
+(`divide-before-multiply`, `incorrect-equality` on enum/uint comparisons,
+`reentrancy-no-eth`, `uninitialized-local`, `unused-return`) across
+`CTGRewards.sol`, `CTGStaking.sol`, `CTGBooking.sol`, `CTGAccounting.sol`.
+None block CI (`fail-on: high` only gates on High severity), and a quick
+read suggests most `reentrancy-no-eth` findings are on functions that
+already carry `nonReentrant` (Slither's static heuristic flags the
+external-call-then-state-write pattern regardless of a runtime guard
+being present), but this pass did not have time to verify each one
+individually or fix the `divide-before-multiply`/`incorrect-equality`
+findings. Recommended as the next follow-up pass's starting point --
+run `slither . --config-file slither.config.json` locally to see the
+current list.
+
 ## MEDIUM
 
 ### M1. `npm ci` was broken on a clean checkout

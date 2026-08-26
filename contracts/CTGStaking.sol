@@ -5,6 +5,8 @@ import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol"
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "./CTGOneV3.sol";
 import "./CTGRewards.sol";
 
@@ -13,12 +15,14 @@ import "./CTGRewards.sol";
  * @notice Stake CTG tokens for travel discounts, APY rewards, and exclusive access
  * @dev Integrates with rewards and booking systems for travel benefits
  */
-contract CTGStaking is 
+contract CTGStaking is
     Initializable,
     AccessControlUpgradeable,
     UUPSUpgradeable,
     ReentrancyGuardUpgradeable
 {
+    using SafeERC20 for IERC20;
+
     // ============ Custom Errors ============
     error InvalidAddress();
     error InvalidAmount();
@@ -466,7 +470,7 @@ contract CTGStaking is
         if (pool.totalStaked + amount > pool.capacity) revert CapacityReached();
         
         // Transfer tokens
-        ctgToken.transferFrom(msg.sender, address(this), amount);
+        IERC20(address(ctgToken)).safeTransferFrom(msg.sender, address(this), amount);
         
         // Create stake
         uint256 stakeId = nextStakeId++;
@@ -558,7 +562,7 @@ contract CTGStaking is
         totalRewardsDistributed += rewards;
         
         // Transfer tokens and rewards
-        ctgToken.transfer(msg.sender, amount + rewards);
+        IERC20(address(ctgToken)).safeTransfer(msg.sender, amount + rewards);
         
         emit Unstaked(msg.sender, stakeId, amount, rewards);
     }
@@ -611,9 +615,9 @@ contract CTGStaking is
         // Transfer tokens: user gets principal minus penalty, penalty goes
         // to treasury (previously this sent the penalty back to
         // _msgSender(), i.e. the same user, which made the penalty a no-op).
-        ctgToken.transfer(msg.sender, withdrawAmount);
+        IERC20(address(ctgToken)).safeTransfer(msg.sender, withdrawAmount);
         if (penalty > 0) {
-            ctgToken.transfer(treasury, penalty);
+            IERC20(address(ctgToken)).safeTransfer(treasury, penalty);
         }
         
         emit EmergencyWithdraw(msg.sender, withdrawAmount, penalty);
@@ -640,7 +644,7 @@ contract CTGStaking is
         
         totalRewardsDistributed += rewards;
         
-        ctgToken.transfer(msg.sender, rewards);
+        IERC20(address(ctgToken)).safeTransfer(msg.sender, rewards);
         
         emit RewardsClaimed(msg.sender, rewards);
     }
@@ -873,9 +877,14 @@ contract CTGStaking is
         onlyRole(DEFAULT_ADMIN_ROLE) 
     {
         if (token == address(0)) {
+            // Reviewed: onlyRole(DEFAULT_ADMIN_ROLE)-gated, msg.sender is
+            // always an admin recovering accidentally-sent native
+            // currency -- see the identical pattern's note in
+            // CTGBooking.emergencyWithdraw.
+            // slither-disable-next-line arbitrary-send-eth
             payable(msg.sender).transfer(amount);
         } else {
-            CTGOneV3(token).transfer(msg.sender, amount);
+            IERC20(token).safeTransfer(msg.sender, amount);
         }
     }
 

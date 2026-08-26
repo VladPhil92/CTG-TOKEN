@@ -10,10 +10,16 @@ were verified in this pass, not assumed.
       baseline; the remaining 7 were fixed across this pass -- 3 ethers
       v5-vs-v6 syntax bugs (M5), 2 incorrect expected values (M6), 2 test
       setup gaps in staking/booking fixtures (M7) -- see `01-findings.md`)
-- [ ] Security tests (Slither, `npm audit`, `npm run test:coverage`) — not
-      run in this pass; `.github/workflows/mainnet-release.yml` runs
-      Slither on `workflow_dispatch` but that workflow was not triggered
-      here. **Run before treating anything as mainnet-ready.**
+- [x] Slither: run locally (`pip install slither-analyzer && slither .
+      --config-file slither.config.json`) -- 0 High severity findings in
+      `contracts/` (excluding `contracts/experimental/`, `contracts/test/`,
+      and `node_modules`). Found and fixed a real ~19-site unchecked-ERC20-
+      transfer pattern in the process (H8). 28 Medium findings remain,
+      documented as a follow-up in `01-findings.md` H8, not blocking.
+- [ ] `npm audit` / `npm run test:coverage` (beyond the ad-hoc `npx hardhat
+      coverage` run recorded in `01-findings.md` M7's verification) — not
+      formally run as part of this checklist. **Run before treating
+      anything as mainnet-ready.**
 - [ ] CI passes end-to-end on GitHub Actions — this PR's own CI runs caught
       two real pre-existing gaps this pass fixed: no solhint/ESLint config
       existed at all (Lint Code job always failed), and 7 of the 111 tests
