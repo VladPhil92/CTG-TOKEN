@@ -38,13 +38,16 @@ were verified in this pass, not assumed.
       `continue-on-error: true` rather than blocking on it -- see H8 and
       the "Manual Actions Required" section below).
 - [x] No automatic Mainnet deployment exists in CI (`C1`, fixed)
-- [ ] Mainnet contract is fully registered in a source of truth — partially
-      done: `deployments/polygon-mainnet.json` records everything that
-      could be verified read-only; deployer, deployment block/tx,
-      implementation address, admin, and source-verification status remain
-      `unverified` (needs an Etherscan/PolygonScan API key — see that
-      file's `deployment`/`proxy`/`verification` sections for exact curl
-      commands)
+- [x] Mainnet contract is fully registered in a source of truth — **done**:
+      with a working PolygonScan/Etherscan API key, `deployments/polygon-mainnet.json`
+      now records the confirmed deployer, deployment block/tx, and an
+      implementation address for `CTGOneV3` that is a byte-for-byte source
+      match to `contracts/CTGOneV3.sol` in this repo, plus the full 5-proxy
+      ecosystem map (Accounting/Rewards/Staking/Booking) and 3 additional
+      mainnet-only contracts not present in this repo at all
+      (`CTGEmergencyController`, `CTGOneV4`, `CTGBuybackBurn`). See that
+      file's `ecosystem`/`otherMainnetContracts`/`governance` sections.
+      Still `unverified`: the QuickSwap V2 pair/LP data (`dex` section).
 - [ ] Frontend does not use a placeholder/testnet address for production —
       **not done**: `frontend/App.jsx` and the widget components were not
       touched this pass (Phase 9 of the source prompt was not reached).
@@ -52,13 +55,35 @@ were verified in this pass, not assumed.
       centralization work before it's safe to call "production-ready".
 - [ ] Frontend has no hardcoded test-transfer buttons — not audited this
       pass.
-- [x] No `$1` fallback for CTG valuation (`C3`, fixed)
-- [x] `recordTransaction` is not open to any wallet (`C2`, fixed)
-- [x] Staking penalty goes to a treasury, not back to the user (`H3`, fixed)
+- [x] No `$1` fallback for CTG valuation (`C3`, fixed in this repo) — **not
+      yet live on mainnet**: the deployed `CTGAccounting`
+      (`0xfc65eacf3d1226bae2eef82eed3981061f332d1b`) still runs the pre-fix
+      implementation with this exact bug. See `01-findings.md` H10.
+- [x] `recordTransaction` is not open to any wallet (`C2`, fixed in this
+      repo) — **not yet live on mainnet**, same deployed implementation as
+      C3 above. See `01-findings.md` H10.
+- [x] Staking penalty goes to a treasury, not back to the user (`H3`, fixed
+      in this repo) — **not applicable to the live mainnet `CTGStaking`**:
+      it runs a different implementation that already routes penalties to
+      a `treasuryWallet` and never had this bug. See `01-findings.md` H10.
 - [ ] Reward reserve separated from principal (`H7`) — **not done**, see
       `01-findings.md`
 - [x] `createBookingWithSplits` no longer calls `this.createBooking` (`H1`,
-      fixed)
+      fixed in this repo) — **not applicable to the live mainnet
+      `CTGBooking`**: it runs a different implementation that already
+      avoids this bug. See `01-findings.md` H10.
+- [ ] `UPGRADER_ROLE`/`FEE_MANAGER_ROLE` migrated off the deployer EOA to
+      the timelock on all 5 live mainnet proxies (`H11`) — **URGENT, not
+      done.** `DEFAULT_ADMIN_ROLE` was correctly moved to
+      `CTGOneGovernance` (`0x716c59fc3243085cb2cb44deb07772f2f9ed336c`) on
+      all 5 proxies, but `UPGRADER_ROLE` (and, on the token, also
+      `FEE_MANAGER_ROLE`) is still held solely by the deployer EOA
+      (`0x0c041d358f98c7059c1635d32a3e4b728cab6534`) on every one of them —
+      the timelock's 48h delay is currently bypassable. The timelock's own
+      `PROPOSER_ROLE`/`EXECUTOR_ROLE`/`CANCELLER_ROLE` are also all held by
+      that same single EOA, not a Safe. See `01-findings.md` H11 and
+      `docs/security/GOVERNANCE_ARCHITECTURE.md`. **Requires the
+      deployer-key holder to act — see "Manual Actions Required" below.**
 - [ ] Cashback/rewards are idempotent and booking-linked (`H6`) — **not
       done**, see `01-findings.md`
 - [x] `CTGOneV3Optimized` cannot be deployed accidentally — moved to
@@ -79,9 +104,10 @@ were verified in this pass, not assumed.
       not credentials; `hardhat.config.js` sources its key only from
       `process.env.PRIVATE_KEY`)
 - [x] No Mainnet transaction was executed in this pass (all on-chain reads
-      were `eth_call`/`eth_getCode`/`eth_getStorageAt` against public RPCs;
-      no `deployProxy`, `upgradeProxy`, `upgradeToAndCall`, or any
-      state-changing call was made)
+      were `eth_call`/`eth_getCode`/`eth_getStorageAt`/`getsourcecode`/
+      `txlist` against public RPCs and the PolygonScan/Etherscan API; no
+      `deployProxy`, `upgradeProxy`, `upgradeToAndCall`, `grantRole`,
+      `revokeRole`, or any other state-changing call was made)
 
 ## Not attempted this pass — explicitly out of scope, not silently skipped
 
@@ -108,17 +134,66 @@ were verified in this pass, not assumed.
   across `documentation/` and `documentation-archive/` (Phase 14/16 of the
   source prompt) — not run; see `01-findings.md` L3.
 
+## Manual Actions Required (on-chain, human-signed — cannot be done by this session)
+
+- **URGENT — `01-findings.md` H11**: on all 5 live mainnet proxies
+  (`CTGOneV3`, `CTGAccounting`, `CTGRewards`, `CTGStaking`, `CTGBooking`),
+  `UPGRADER_ROLE` is still held solely by the deployer EOA
+  (`0x0c041d358f98c7059c1635d32a3e4b728cab6534`) and was never granted to
+  the timelock (`0x716c59fc3243085cb2cb44deb07772f2f9ed336c`); on the
+  token, `FEE_MANAGER_ROLE` has the same gap. The deployer key can
+  currently authorize an upgrade or a fee change on the live token with no
+  delay and no second party. Whoever holds that key needs to grant
+  `UPGRADER_ROLE`/`FEE_MANAGER_ROLE` to the timelock (routed through the
+  timelock's own `schedule`/`execute`, or directly if the timelock isn't
+  the intended long-term holder of every role) and then revoke them from
+  the deployer EOA, and separately establish a real Safe/multisig as the
+  timelock's proposer/executor/canceller instead of that same one EOA.
+  This session has no private key access and would not execute this even
+  if it did (R0.1) — it requires a human with the deployer key.
+- **Deploy the `CTGAccounting` fix (`01-findings.md` C2/C3/H9/H10)**: once
+  `UPGRADER_ROLE` is safely behind the timelock, upgrade the live
+  `CTGAccounting` proxy (`0xfc65eacf3d1226bae2eef82eed3981061f332d1b`) to
+  this repo's fixed implementation and call
+  `migrateRecorderRoleAndOracleAge()` per H9's migration note — the
+  deployed contract is running the pre-fix code today (open
+  `recordTransaction()`, `$1` oracle fallback).
+- **Explain `CTGOneV4` (`0xc8fd1ce724a3ca801df4a68e0066a8eed68cb500`)**:
+  this repo's maintainers should ask whoever deployed it what it is and
+  whether it's intended to eventually replace `CTGOneV3` as the token's
+  implementation — it isn't in this repo, and it isn't currently wired in
+  (the proxy's implementation slot still points at `CTGOneV3`), but it
+  exists and holds no privileged roles today, so it deserves an
+  explanation rather than being left undocumented.
+
 ## Recommendation
 
-**MAINNET HARDENING REQUIRED.**
+**MAINNET HARDENING REQUIRED — and one item is time-sensitive.**
 
-Not `NOT READY` — real, confirmed bugs were fixed and CI's accidental-deploy
-risk is closed. Not `TESTNET READY` either — that undersells the mainnet
-work done. Not `MAINNET READY FOR CONTROLLED UPGRADE` — that would require,
-at minimum: (a) resolving H5 (confirming what contract, if any in this
-repo, the mainnet proxy actually runs), (b) actually running Slither/
-coverage, (c) closing H6/H7, and (d) getting `DEFAULT_ADMIN_ROLE`/
-`UPGRADER_ROLE` behind the Safe+Timelock model in
-`docs/security/GOVERNANCE_ARCHITECTURE.md` instead of an EOA — none of
-which happened in this pass, per its own scope limits and R0.1's
-prohibition on any on-chain action.
+H5 is now resolved: `contracts/CTGOneV3.sol` is confirmed to be the real,
+live mainnet token implementation (exact source match), and the mainnet
+ecosystem is now fully mapped in `deployments/polygon-mainnet.json`. That
+closes one major source of uncertainty this checklist previously carried.
+
+It does not, however, move the overall status to `MAINNET READY FOR
+CONTROLLED UPGRADE`. Two things now block that, and one of them (H11) is
+not "more work to schedule" — it's a live gap on a token with real
+holders:
+
+1. **H11 (urgent):** `UPGRADER_ROLE`/`FEE_MANAGER_ROLE` on all 5 live
+   proxies, and the timelock's own proposer/executor/canceller roles, are
+   all still held by a single deployer EOA. The 48h timelock currently
+   protects nothing, because the same key can act around it. This needs a
+   human with the deployer key to act — see "Manual Actions Required"
+   above — independent of any further code changes in this repo.
+2. **H10:** the live `CTGAccounting` implementation is confirmed pre-fix
+   (C2/C3 are exploitable today); `CTGRewards` still has H6's unresolved
+   design gap; `H7` (staking reward-reserve separation) is unresolved in
+   this repo entirely, regardless of what's deployed. Actually running
+   Slither/coverage as a project-standard step (beyond the ad-hoc runs
+   already recorded) is still outstanding too.
+
+Once H11 is closed and C2/C3 are actually deployed to `CTGAccounting`,
+this checklist's mainnet-specific blockers are essentially resolved; H6/H7
+and the frontend/subgraph items remain separate, non-emergency follow-up
+work.
