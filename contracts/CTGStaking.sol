@@ -35,6 +35,7 @@ contract CTGStaking is
     error SeasonNotActive();
     error InvalidTier();
     error RewardsNotReady();
+    error TreasuryNotSet();
 
     // ============ Roles ============
     bytes32 public constant STAKING_MANAGER_ROLE = keccak256("STAKING_MANAGER_ROLE");
@@ -164,6 +165,11 @@ contract CTGStaking is
     uint256 public emergencyWithdrawPenalty; // Basis points
     uint256 public earlyWithdrawPenalty;    // Basis points
 
+    // Appended after initial layout (upgrade-safe: added at the end,
+    // nothing existing reordered or resized). Destination for early/
+    // emergency withdrawal penalties -- see setTreasury().
+    address public treasury;
+
     // ============ Events ============
     event PoolCreated(
         uint256 indexed poolId,
@@ -202,6 +208,10 @@ contract CTGStaking is
         uint256 amount,
         uint256 penalty
     );
+    event TreasuryUpdated(
+        address indexed oldTreasury,
+        address indexed newTreasury
+    );
 
     /// @custom:oz-upgrades-unsafe-allow constructor
     constructor() {
@@ -234,7 +244,7 @@ contract CTGStaking is
         _grantRole(STAKING_MANAGER_ROLE, _admin);
         _grantRole(POOL_MANAGER_ROLE, _admin);
         _grantRole(UPGRADER_ROLE, _admin);
-        
+
         // Initialize configuration
         rewardInterval = 1 days;
         compoundingInterval = 7 days;
@@ -242,9 +252,24 @@ contract CTGStaking is
         earlyWithdrawPenalty = 1000;     // 10%
         nextPoolId = 1;
         nextStakeId = 1;
-        
+        treasury = _admin; // bootstrap default; admin should point this at a real treasury/multisig via setTreasury()
+
         _initializeTierBenefits();
         _initializeSeasonalBonuses();
+    }
+
+    /**
+     * @notice Update the treasury address that receives early/emergency
+     * withdrawal penalties.
+     * @dev A contract already deployed and initialized before this fix was
+     * added will have treasury == address(0) until DEFAULT_ADMIN_ROLE calls
+     * this once after upgrading -- emergencyUnstake() reverts with
+     * TreasuryNotSet() until then rather than silently misdirecting funds.
+     */
+    function setTreasury(address _treasury) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (_treasury == address(0)) revert InvalidAddress();
+        emit TreasuryUpdated(treasury, _treasury);
+        treasury = _treasury;
     }
 
     function _initializeTierBenefits() private {
@@ -544,9 +569,10 @@ contract CTGStaking is
      */
     function emergencyUnstake(uint256 stakeId) external nonReentrant {
         StakeInfo storage stakeInfo = userStakes[msg.sender][stakeId];
-        
+
         if (!stakeInfo.isActive) revert NotStaked();
-        
+        if (treasury == address(0)) revert TreasuryNotSet();
+
         uint256 amount = stakeInfo.amount;
         uint256 penalty = 0;
         
@@ -582,10 +608,12 @@ contract CTGStaking is
         stakingPools[stakeInfo.poolId].totalStaked -= amount;
         totalValueLocked -= amount;
         
-        // Transfer tokens (penalty goes to treasury)
+        // Transfer tokens: user gets principal minus penalty, penalty goes
+        // to treasury (previously this sent the penalty back to
+        // _msgSender(), i.e. the same user, which made the penalty a no-op).
         ctgToken.transfer(msg.sender, withdrawAmount);
         if (penalty > 0) {
-            ctgToken.transfer(_msgSender(), penalty); // Send penalty to admin
+            ctgToken.transfer(treasury, penalty);
         }
         
         emit EmergencyWithdraw(msg.sender, withdrawAmount, penalty);
