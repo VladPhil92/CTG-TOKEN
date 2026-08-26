@@ -1,0 +1,40 @@
+{
+  "network": "polygon-amoy",
+  "chainId": 80002,
+  "canonical": false,
+  "note": "Testnet only. None of these addresses are the production CTG token. See polygon-mainnet.json for the canonical mainnet asset.",
+  "lastUpdated": "2026-08-26",
+  "contracts": {
+    "CTGOneV3": {
+      "address": "0xDf2d28728f4a9bB32A9edeF5f6b590d2654c3f6f",
+      "source": "contracts/CTGOneV3.sol",
+      "status": "unverified-on-chain",
+      "note": "Address as recorded in README.md / scripts/interact-ecosystem.js / scripts/verify-deployment.js. Not re-verified on-chain in this pass."
+    },
+    "CTGRewards": {
+      "address": "0x073f528e64CcD4672BfFBAEfa1E2D55793c42474",
+      "source": "contracts/CTGRewards.sol",
+      "status": "unverified-on-chain"
+    },
+    "CTGBooking": {
+      "address": "0x31424E1348d9b3BddBc67a44Ed050D458e0e91d8",
+      "source": "contracts/CTGBooking.sol",
+      "status": "unverified-on-chain"
+    },
+    "CTGStaking": {
+      "address": "0x0F7acadfd28883DE6618Cd2b1585bAF7809ebF75",
+      "source": "contracts/CTGStaking.sol",
+      "status": "unverified-on-chain"
+    },
+    "CTGAccounting": {
+      "address": "0x792cee38F41EA2FC2cff87c2b91FdD9D36122981",
+      "source": "contracts/CTGAccounting.sol",
+      "status": "unverified-on-chain"
+    }
+  },
+  "supersededAddresses": {
+    "note": "Earlier testnet deployments of the plain CTGOne.sol token (pre-ecosystem, v2.0). Kept for historical reference only -- do not use.",
+    "CTGOne_v2": "0x8329BBC3C6bD08f7dcb6F2ee257D02658838a3fB",
+    "CTGOne_earlier": "0xD5A3f43e13f151201A4A5BCeBe578Ab9e0c2483B"
+  }
+}
