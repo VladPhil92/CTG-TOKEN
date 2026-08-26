@@ -20,13 +20,23 @@ were verified in this pass, not assumed.
       coverage` run recorded in `01-findings.md` M7's verification) — not
       formally run as part of this checklist. **Run before treating
       anything as mainnet-ready.**
-- [ ] CI passes end-to-end on GitHub Actions — this PR's own CI runs caught
-      two real pre-existing gaps this pass fixed: no solhint/ESLint config
-      existed at all (Lint Code job always failed), and 7 of the 111 tests
-      were failing for reasons unrelated to any change in this PR (see
-      `01-findings.md` M5-M7). Both are fixed and verified locally
-      (`npm ci`, solhint, eslint, hardhat test all exit 0); waiting on the
-      next GitHub Actions run on this PR to confirm end-to-end.
+- [x] CI passes end-to-end on GitHub Actions — confirmed on this PR's head
+      commit (`5e51d00`): all 6 jobs green (Lint Code, Compile Contracts,
+      Run Tests, Code Coverage, Security Audit, Generate Documentation).
+      Getting there took several rounds of real, pre-existing gaps this
+      pass found and fixed: no solhint/ESLint config existed at all; 7 of
+      the 111 tests were failing for reasons unrelated to this PR's other
+      changes (`01-findings.md` M5-M7); `npm ci` wasn't in sync for npm 11
+      (used inside the Slither action's container); the "Generate gas
+      report" step used a `--report-gas` flag Hardhat never recognized;
+      `hardhat-docgen` was never `require()`'d so the `docgen` task didn't
+      exist; Slither's `fail-on` defaulted to `all` (failing on
+      informational notes inside unmodified OpenZeppelin code); and the
+      SARIF-upload step needed `security-events`/`actions` permissions
+      this workflow never granted, plus GitHub code scanning turned out to
+      not be enabled for this repo at all (a repo-admin setting, now
+      `continue-on-error: true` rather than blocking on it -- see H8 and
+      the "Manual Actions Required" section below).
 - [x] No automatic Mainnet deployment exists in CI (`C1`, fixed)
 - [ ] Mainnet contract is fully registered in a source of truth — partially
       done: `deployments/polygon-mainnet.json` records everything that
