@@ -1,0 +1,62 @@
+name: Mainnet Readiness (validation only)
+
+# R0.1: this workflow is NOT allowed to deploy, upgrade, or send any Polygon
+# Mainnet transaction. It is manually triggered only (workflow_dispatch) and
+# runs compile/test/security checks plus a dry-run "deployment plan" so a
+# human can review readiness before any real on-chain action is taken
+# separately, by hand, with explicit approval.
+#
+# CTG One already has a live mainnet token with real holders
+# (see deployments/polygon-mainnet.json). Do not add a `deploy` or `upgrade`
+# step to this workflow without updating deployments/polygon-mainnet.json's
+# `proxy.conclusionForRepo` note and getting explicit human sign-off first --
+# this repo's contracts have not yet been confirmed to be the mainnet
+# implementation.
+
+on:
+  workflow_dispatch: {}
+
+env:
+  NODE_VERSION: '20'
+  SOLIDITY_VERSION: '0.8.20'
+
+jobs:
+  readiness-check:
+    name: Mainnet Readiness Check (no deployment)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile contracts
+        run: npx hardhat compile
+
+      - name: Run full test suite
+        run: npx hardhat test
+
+      - name: Run Slither static analysis
+        uses: crytic/slither-action@v0.3.0
+        with:
+          solc-version: ${{ env.SOLIDITY_VERSION }}
+          sarif: results.sarif
+          fail-on: none
+
+      - name: Upload SARIF file
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: results.sarif
+
+      - name: Confirm no deployment scripts run in this workflow
+        run: |
+          echo "This workflow intentionally does NOT call deployProxy(), upgradeProxy(), upgradeToAndCall(), or run any script with --network polygon."
+          echo "Mainnet actions require a separate, explicitly human-approved procedure."
