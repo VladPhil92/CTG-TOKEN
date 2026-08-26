@@ -60,6 +60,9 @@ jobs:
           fail-on: none
 
       - name: Upload SARIF file
+        # Optional integration, not a gate -- see the identical note and
+        # explanation on this same step in ci-cd.yml's security job.
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: results.sarif

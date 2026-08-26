@@ -80,6 +80,17 @@ were verified in this pass, not assumed.
   required**: a repo admin should enable "require pull request",
   "require status checks", "no force push", "no branch deletion", "require
   review before merge" on `main`.
+- GitHub code scanning (Settings -> Security -> Code security and
+  analysis) is not enabled for this repository — confirmed via CI logs
+  (`github/codeql-action/upload-sarif` fails with "Code scanning is not
+  enabled for this repository"). This is a repo-admin setting, not
+  something a workflow can turn on. **Manual action required**: a repo
+  admin should enable it so Slither's SARIF results actually show up
+  under the repo's Security tab. Not blocking in the meantime: the
+  "Upload SARIF file" step in both `ci-cd.yml` and `mainnet-release.yml`
+  is `continue-on-error: true` -- the real security gate is the "Run
+  Slither" step itself (`fail-on: high`), which doesn't depend on this
+  setting.
 - QuickSwap V2 pair/reserves/LP read-only audit (Phase 18) — not run;
   `deployments/polygon-mainnet.json`'s `dex` section is entirely
   `unverified`.

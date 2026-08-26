@@ -164,6 +164,21 @@ jobs:
           fail-on: high
 
       - name: Upload SARIF file
+        # Optional integration, not a gate: the real security check is the
+        # "Run Slither" step above (fail-on: high already fails this job on
+        # a real finding). This step additionally publishes results to
+        # GitHub's code-scanning UI, which requires "Code scanning" to be
+        # turned on for this repository under Settings -> Security -> Code
+        # security and analysis (a repo-admin setting this workflow cannot
+        # enable on its own). Confirmed via three rounds of this PR's own
+        # CI runs that this is the actual blocker, not a missing
+        # permission: the permissions above got the upload attempt past
+        # its earlier "Resource not accessible by integration" failures to
+        # the real error, "Code scanning is not enabled for this
+        # repository." continue-on-error so a repo without that feature
+        # turned on still gets a passing Security Audit job from Slither's
+        # own result, instead of failing CI over an optional integration.
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: results.sarif
