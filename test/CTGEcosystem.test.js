@@ -107,9 +107,14 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
         ethers.parseEther("100990") // 100000 + 1000 - 10
       );
       
-      // Check fee recipient received fee
+      // Check fee recipient received fee. The shared beforeEach above sends
+      // owner's tokens to three places: 100,000 to user1, 100,000 to
+      // user2, and 1,000,000 to ctgStaking (for reward funding) -- 1,200,000
+      // total, not 200,000. The expected value here previously only
+      // accounted for the two 100,000 transfers and was off by exactly the
+      // 1,000,000 sent to ctgStaking (confirmed by the failure delta).
       expect(await ctgToken.balanceOf(owner.address)).to.be.closeTo(
-        INITIAL_SUPPLY.sub(ethers.parseEther("200000")).add(fee),
+        INITIAL_SUPPLY - ethers.parseEther("1200000") + fee,
         ethers.parseEther("1")
       );
     });
@@ -157,7 +162,12 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       await ctgToken.transfer(await ctgRewards.getAddress(), ethers.parseEther("10000"));
       
       const bookingAmount = ethers.parseEther("1000");
-      const expectedCashback = ethers.parseEther("10"); // 1% for Bronze tier
+      // CTGRewards.issueCashback() uses max(tierCashbackRates[tier], partner.cashbackPercentage).
+      // The beforeEach above registers provider1 as a partner with a 200
+      // (2%) cashback rate, which is higher than Bronze tier's own base
+      // rate, so the partner rate wins: 2% of 1000 = 20, not the 1% this
+      // test previously expected.
+      const expectedCashback = ethers.parseEther("20"); // 2% partner rate (higher than Bronze tier base rate)
       
       const initialBalance = await ctgToken.balanceOf(user1.address);
       
@@ -168,7 +178,7 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       );
       
       const finalBalance = await ctgToken.balanceOf(user1.address);
-      expect(finalBalance.sub(initialBalance)).to.be.closeTo(
+      expect(finalBalance - initialBalance).to.be.closeTo(
         expectedCashback,
         ethers.parseEther("5") // Allow 0.5% variance
       );
@@ -245,7 +255,7 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       await ctgBooking.connect(user1).cancelBooking(1);
       
       const finalBalance = await ctgToken.balanceOf(user1.address);
-      const refund = finalBalance.sub(initialBalance);
+      const refund = finalBalance - initialBalance;
       
       // Should get most of the amount back (minus small platform fee)
       expect(refund).to.be.gte(ethers.parseEther("900"));
@@ -254,14 +264,16 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
   
   describe("Staking System", function () {
     beforeEach(async function () {
-      // Create staking pool
+      // Create staking pool. maxStake is 100,000 (not the original 10,000)
+      // so the "Gold tier" test below, which stakes 50,000 CTG in one call,
+      // doesn't exceed the pool's own per-stake cap and revert InvalidAmount().
       await ctgStaking.createPool(
         "Test Pool",
         0, // FLEXIBLE
         ethers.parseEther("1000000"),
         1000, // 10% APY
         ethers.parseEther("100"),
-        ethers.parseEther("10000"),
+        ethers.parseEther("100000"),
         0, // No lock
         0, // GLOBAL
         0, // REGULAR
@@ -297,7 +309,7 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       const rewards = await ctgStaking.calculateRewards(user1.address, 1);
       
       // Should have accrued approximately 10% APY for 30 days
-      const expectedRewards = stakeAmount.mul(1000).div(10000).mul(30).div(365);
+      const expectedRewards = (stakeAmount * 1000n / 10000n) * 30n / 365n;
       expect(rewards).to.be.closeTo(expectedRewards, ethers.parseEther("1"));
     });
     
@@ -397,6 +409,12 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
   
   describe("Full Ecosystem Integration", function () {
     it("Should complete full travel booking flow with rewards", async function () {
+      // 0. Fund CTGRewards so it can actually pay out the cashback that
+      // completeBooking() -> _processRewards() -> issueCashback() triggers
+      // below. Without this the contract has a zero CTG balance and the
+      // payout reverts with ERC20InsufficientBalance.
+      await ctgToken.transfer(await ctgRewards.getAddress(), ethers.parseEther("10000"));
+
       // 1. Register user as member
       await ctgRewards.connect(user1).registerMember(ethers.ZeroAddress);
       
@@ -435,7 +453,14 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       );
       
       const bookingAmount = ethers.parseEther("1500");
-      const serviceDate = Math.floor(Date.now() / 1000) + 7 * ONE_DAY;
+      // Use the chain's own clock, not real wall-clock Date.now(): other
+      // tests in this file call time.increase() (e.g. +30 days, +7 days),
+      // and this describe block doesn't reset chain state between tests
+      // (no snapshot/fixture, just a fresh contract deploy in beforeEach),
+      // so by the time this test runs block.timestamp can already be ahead
+      // of real time -- Date.now()-based serviceDate could then be in the
+      // past from the chain's point of view and revert InvalidDates().
+      const serviceDate = (await time.latest()) + 7 * ONE_DAY;
       
       await ctgBooking.connect(user1).createBooking(
         provider1.address,
@@ -451,8 +476,12 @@ describe("CTG Tourism Ecosystem Integration Tests", function () {
       // 4. Confirm booking (by provider)
       await ctgBooking.connect(provider1).confirmBooking(1);
       
-      // 5. Complete service
-      await time.increase(7 * ONE_DAY);
+      // 5. Complete service. completeBooking() requires
+      // block.timestamp >= serviceDate + 1 days when called by the
+      // provider (its "auto-complete" guard); serviceDate was "now + 7
+      // days" at booking creation, so advance a full 8 days (not 7) to
+      // clear that threshold.
+      await time.increase(8 * ONE_DAY);
       await ctgBooking.connect(provider1).completeBooking(1);
       
       // 6. Check rewards earned

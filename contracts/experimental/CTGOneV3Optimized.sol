@@ -3,6 +3,7 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20BurnableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20PausableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
@@ -10,9 +11,17 @@ import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
 /**
- * @title CTGOne V3 Optimized - Ultra Gas-Efficient Token
- * @notice Optimized for minimal gas consumption with advanced features
- * @dev Storage packed, assembly optimized, batch operations enhanced
+ * @title CTGOne V3 Optimized - Ultra Gas-Efficient Token (EXPERIMENTAL)
+ * @notice Optimized for minimal gas consumption with advanced features.
+ * NOT part of any deployment path (see contracts/experimental/README.md) and
+ * NOT referenced by any script in scripts/ or test/ -- treat as a design
+ * prototype only, not a production candidate, until it goes through its own
+ * review.
+ * @dev Storage packed, batch operations enhanced. Previously also
+ * "assembly optimized"; the two inline-assembly blocks it had were found
+ * during audit/ctg-token-remediation to be unsafe (one computed the wrong
+ * storage slot entirely) and were removed/replaced -- see calculateFee()
+ * and the removed unsafeBatchTransfer() below.
  * @custom:security-contact security@ctg.com
  */
 contract CTGOneV3Optimized is 
@@ -21,8 +30,10 @@ contract CTGOneV3Optimized is
     ERC20BurnableUpgradeable,
     ERC20PausableUpgradeable,
     AccessControlUpgradeable,
-    UUPSUpgradeable 
+    UUPSUpgradeable
 {
+    using SafeERC20 for IERC20;
+
     // ============ Custom Errors (Gas Optimization) ============
     error InvalidAddress();
     error InsufficientBalance();
@@ -134,11 +145,15 @@ contract CTGOneV3Optimized is
         state.totalHolders = 1;
     }
 
-    // ============ Ultra-Optimized Batch Operations with Assembly ============
-    
+    // ============ Optimized Batch Operations ============
+
     /**
-     * @notice Optimized batch transfer using assembly for gas savings
-     * @dev Uses unchecked math and assembly for maximum efficiency
+     * @notice Optimized batch transfer
+     * @dev Uses `unchecked` math for the total-amount summation (overflow
+     * on that sum is not exploitable: it can only make totalAmount smaller
+     * than the real sum, which only makes the senderBalance check below
+     * stricter, never looser). Transfers themselves go through the normal
+     * checked _transfer(), no raw storage access.
      */
     function batchTransferOptimized(
         address[] calldata recipients,
@@ -160,7 +175,7 @@ contract CTGOneV3Optimized is
         
         if (totalAmount > senderBalance) revert InsufficientBalance();
         
-        // Perform transfers with assembly optimization
+        // Perform transfers (checked _transfer, just an unchecked loop counter)
         unchecked {
             for (uint256 i; i < length; ++i) {
                 _transfer(msg.sender, recipients[i], amounts[i]);
@@ -170,49 +185,34 @@ contract CTGOneV3Optimized is
         return true;
     }
 
-    /**
-     * @notice Emergency batch transfer with minimal checks
-     * @dev Only for trusted operations, skips many safety checks
-     */
-    function unsafeBatchTransfer(
-        address[] calldata recipients,
-        uint256[] calldata amounts
-    ) external whenNotPaused onlyRole(DEFAULT_ADMIN_ROLE) {
-        assembly {
-            let recipientsPtr := recipients.offset
-            let amountsPtr := amounts.offset
-            let length := recipients.length
-            
-            for { let i := 0 } lt(i, length) { i := add(i, 1) } {
-                let recipient := calldataload(add(recipientsPtr, mul(i, 0x20)))
-                let amount := calldataload(add(amountsPtr, mul(i, 0x20)))
-                
-                // Direct storage manipulation for maximum gas savings
-                // Note: This bypasses all checks - use with extreme caution
-                let fromBalanceSlot := keccak256(caller(), 0)
-                let toBalanceSlot := keccak256(recipient, 0)
-                
-                let fromBalance := sload(fromBalanceSlot)
-                let toBalance := sload(toBalanceSlot)
-                
-                sstore(fromBalanceSlot, sub(fromBalance, amount))
-                sstore(toBalanceSlot, add(toBalance, amount))
-            }
-        }
-    }
+    // `unsafeBatchTransfer()` was removed during the audit/ctg-token-remediation
+    // pass. It manipulated ERC-20 balance storage directly via raw sload/sstore
+    // in inline assembly, computing each slot as `keccak256(caller(), 0)` /
+    // `keccak256(recipient, 0)`. In Yul, keccak256(offset, size) hashes a
+    // *memory range*, not raw scalar arguments -- calling it with a size of 0
+    // always hashes zero bytes and returns the same constant regardless of
+    // caller/recipient, so this did not even correctly address per-account
+    // balance slots as intended: every invocation would have read and
+    // written the same wrong storage slot, silently corrupting whatever
+    // happened to live there. It also bypassed _update/Transfer events and
+    // every ERC20 invariant check. It was never called from any deployed
+    // script or test. `batchTransferOptimized()` above already provides a
+    // safe, checked batch-transfer path -- use that instead.
 
     // ============ Optimized Fee Calculation ============
-    
+
     /**
-     * @notice Calculate fee with assembly for gas optimization
+     * @notice Calculate the transfer fee for `amount`.
+     * @dev Previously used inline assembly (`sload(config.slot)`) to read
+     * config.transferFeeRate, relying on it being the struct's first field
+     * with no compiler-enforced guarantee that stays true if the struct is
+     * ever reordered. A plain field read is already done two lines above
+     * for the enable check, so the assembly bought no measurable benefit
+     * for real risk; replaced with a normal, type-checked read.
      */
     function calculateFee(uint256 amount) public view returns (uint256 fee) {
         if (!state.feesEnabled || config.transferFeeRate == 0) return 0;
-        
-        assembly {
-            // fee = (amount * rate) / 10000
-            fee := div(mul(amount, sload(config.slot)), 10000)
-        }
+        fee = (amount * config.transferFeeRate) / 10000;
     }
 
     // ============ Optimized Vesting with Batch Release ============
@@ -305,7 +305,7 @@ contract CTGOneV3Optimized is
         if (token == address(0)) {
             payable(msg.sender).transfer(amount);
         } else {
-            IERC20(token).transfer(msg.sender, amount);
+            IERC20(token).safeTransfer(msg.sender, amount);
         }
         emit EmergencyWithdraw(token, amount);
     }

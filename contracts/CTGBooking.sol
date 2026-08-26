@@ -5,6 +5,8 @@ import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol"
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "./CTGOneV3.sol";
 import "./CTGRewards.sol";
 
@@ -19,6 +21,8 @@ contract CTGBooking is
     UUPSUpgradeable,
     ReentrancyGuardUpgradeable
 {
+    using SafeERC20 for IERC20;
+
     // ============ Custom Errors ============
     error InvalidAddress();
     error InvalidAmount();
@@ -285,20 +289,61 @@ contract CTGBooking is
         RefundPolicy refundPolicy,
         string memory bookingRef
     ) external nonReentrant returns (uint256) {
+        return _createBooking(
+            msg.sender,
+            provider,
+            amount,
+            serviceType,
+            serviceDate,
+            checkInDate,
+            checkOutDate,
+            refundPolicy,
+            bookingRef
+        );
+    }
+
+    /**
+     * @dev Shared booking-creation logic. Takes `traveler` explicitly
+     * (always msg.sender of the external entry point that calls it) instead
+     * of reading msg.sender internally, and is called directly -- never via
+     * `this.` -- so it cannot collide with an already-active nonReentrant
+     * guard and cannot end up attributing the booking to this contract's
+     * own address instead of the real caller.
+     */
+    function _createBooking(
+        address traveler,
+        address provider,
+        uint256 amount,
+        ServiceType serviceType,
+        uint256 serviceDate,
+        uint256 checkInDate,
+        uint256 checkOutDate,
+        RefundPolicy refundPolicy,
+        string memory bookingRef
+    ) private returns (uint256) {
         if (provider == address(0)) revert InvalidAddress();
         if (amount == 0) revert InvalidAmount();
         if (serviceDate < block.timestamp) revert InvalidDates();
         if (!serviceProviders[provider].isActive) revert UnauthorizedAction();
-        
+
         uint256 bookingId = nextBookingId++;
-        
+
         // Transfer tokens to escrow
-        ctgToken.transferFrom(msg.sender, address(this), amount);
-        
+        IERC20(address(ctgToken)).safeTransferFrom(traveler, address(this), amount);
+
+        // refundDeadline is normally "24h before service", but serviceDate
+        // is only guaranteed to be >= block.timestamp above, not >= 24h in
+        // the future. Falling straight into `serviceDate - 24 hours` would
+        // underflow (panic) for a booking made less than 24h before its own
+        // service date. Fall back to "now" in that case instead.
+        uint256 refundDeadline = serviceDate >= block.timestamp + 24 hours
+            ? serviceDate - 24 hours
+            : block.timestamp;
+
         // Create booking
         bookings[bookingId] = Booking({
             bookingId: bookingId,
-            traveler: msg.sender,
+            traveler: traveler,
             serviceProvider: provider,
             amount: amount,
             escrowAmount: amount,
@@ -310,23 +355,23 @@ contract CTGBooking is
             checkOutDate: checkOutDate,
             bookingReference: bookingRef,
             refundPolicy: refundPolicy,
-            refundDeadline: serviceDate - 24 hours,
+            refundDeadline: refundDeadline,
             cancellationFee: 0,
             pointsEarned: false,
             cashbackIssued: false
         });
-        
+
         // Update tracking
-        userBookings[msg.sender].push(bookingId);
+        userBookings[traveler].push(bookingId);
         providerBookings[provider].push(bookingId);
         totalBookings++;
         totalEscrowValue += amount;
-        
+
         // Update provider statistics
         serviceProviders[provider].totalBookings++;
-        
-        emit BookingCreated(bookingId, msg.sender, provider, amount, serviceType);
-        
+
+        emit BookingCreated(bookingId, traveler, provider, amount, serviceType);
+
         return bookingId;
     }
 
@@ -356,9 +401,16 @@ contract CTGBooking is
             if (splits[i].recipient == address(0)) revert InvalidAddress();
         }
         if (totalPercentage != 10000) revert InvalidPercentage(); // Must equal 100%
-        
-        // Create base booking
-        uint256 bookingId = this.createBooking(
+
+        // Create base booking. Previously this called `this.createBooking(...)`,
+        // an external self-call that (a) collided with the nonReentrant guard
+        // already held by this function, causing every call to revert, and
+        // (b) would have made msg.sender inside createBooking equal to this
+        // contract's own address instead of the real traveler, had it not
+        // reverted first. Calling the shared internal helper directly with
+        // the real caller fixes both.
+        uint256 bookingId = _createBooking(
+            msg.sender,
             provider,
             amount,
             serviceType,
@@ -467,23 +519,30 @@ contract CTGBooking is
         }
         
         booking.status = BookingStatus.CANCELLED;
-        
+
         // Calculate refund based on policy
         uint256 refundAmount = _calculateRefund(bookingId);
-        
+
+        // Snapshot escrow before _issueRefund mutates it. _issueRefund
+        // already does `booking.escrowAmount -= amount`, so reading
+        // booking.escrowAmount again afterwards (as this code previously
+        // did) double-counted the refund and underflowed on a full refund
+        // (panic 0x11), reverting every cancellation that qualified for one.
+        uint256 escrowBeforeRefund = booking.escrowAmount;
+
         if (refundAmount > 0) {
             _issueRefund(bookingId, refundAmount);
         }
-        
+
         // Release remaining escrow to provider if any
-        uint256 providerAmount = booking.escrowAmount - refundAmount;
+        uint256 providerAmount = escrowBeforeRefund - refundAmount;
         if (providerAmount > 0) {
             // Apply platform commission
             uint256 commission = (providerAmount * platformCommission) / 10000;
             uint256 netAmount = providerAmount - commission;
             
-            ctgToken.transfer(booking.serviceProvider, netAmount);
-            ctgToken.transfer(platformWallet, commission);
+            IERC20(address(ctgToken)).safeTransfer(booking.serviceProvider, netAmount);
+            IERC20(address(ctgToken)).safeTransfer(platformWallet, commission);
             booking.escrowAmount = 0;
         }
         
@@ -539,7 +598,7 @@ contract CTGBooking is
         
         if (amount > booking.escrowAmount) revert InsufficientEscrow();
         
-        ctgToken.transfer(booking.traveler, amount);
+        IERC20(address(ctgToken)).safeTransfer(booking.traveler, amount);
         booking.escrowAmount -= amount;
         booking.status = BookingStatus.REFUNDED;
         totalRefundsIssued += amount;
@@ -566,8 +625,8 @@ contract CTGBooking is
             uint256 commission = (amount * platformCommission) / 10000;
             uint256 netAmount = amount - commission;
             
-            ctgToken.transfer(booking.serviceProvider, netAmount);
-            ctgToken.transfer(platformWallet, commission);
+            IERC20(address(ctgToken)).safeTransfer(booking.serviceProvider, netAmount);
+            IERC20(address(ctgToken)).safeTransfer(platformWallet, commission);
             
             emit PaymentReleased(bookingId, netAmount);
         }
@@ -585,7 +644,7 @@ contract CTGBooking is
         
         for (uint256 i = 0; i < splits.length; i++) {
             if (!splits[i].isPaid) {
-                ctgToken.transfer(splits[i].recipient, splits[i].amount);
+                IERC20(address(ctgToken)).safeTransfer(splits[i].recipient, splits[i].amount);
                 splits[i].isPaid = true;
                 
                 emit PaymentSplitExecuted(bookingId, splits[i].recipient, splits[i].amount);
@@ -710,8 +769,8 @@ contract CTGBooking is
             uint256 commission = (booking.escrowAmount * platformCommission) / 10000;
             uint256 netAmount = booking.escrowAmount - commission;
             
-            ctgToken.transfer(booking.serviceProvider, netAmount);
-            ctgToken.transfer(platformWallet, commission);
+            IERC20(address(ctgToken)).safeTransfer(booking.serviceProvider, netAmount);
+            IERC20(address(ctgToken)).safeTransfer(platformWallet, commission);
             booking.escrowAmount = 0;
         }
         
@@ -848,9 +907,15 @@ contract CTGBooking is
         onlyRole(DEFAULT_ADMIN_ROLE) 
     {
         if (token == address(0)) {
+            // Reviewed: Slither flags any unconditional ETH send to
+            // msg.sender as arbitrary-send-eth, but this function is
+            // gated onlyRole(DEFAULT_ADMIN_ROLE) -- msg.sender here is
+            // always an admin recovering accidentally-sent native
+            // currency, not an arbitrary caller.
+            // slither-disable-next-line arbitrary-send-eth
             payable(msg.sender).transfer(amount);
         } else {
-            CTGOneV3(token).transfer(msg.sender, amount);
+            IERC20(token).safeTransfer(msg.sender, amount);
         }
     }
 
