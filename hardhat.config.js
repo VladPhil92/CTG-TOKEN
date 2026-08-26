@@ -3,6 +3,7 @@ require("@openzeppelin/hardhat-upgrades");
 require("hardhat-gas-reporter");
 require("solidity-coverage");
 require("hardhat-contract-sizer");
+require("hardhat-docgen");
 require("dotenv").config();
 
 /** @type import('hardhat/config').HardhatUserConfig */

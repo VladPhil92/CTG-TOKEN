@@ -206,6 +206,27 @@ expected values in the test itself, not contract bugs:
   standalone cashback test, never funded `CTGRewards` with any CTG --
   added the same funding transfer the other test already uses.
 
+### M8. CI's "Generate Documentation" job was broken; its GitHub Pages step publishes the wrong directory
+**Status: PARTIALLY FIXED.** `hardhat.config.js` never called
+`require("hardhat-docgen")` even though the plugin is a listed
+devDependency and `package.json`'s `docs:generate` script calls
+`hardhat docgen` -- without the require, Hardhat never registers the
+`docgen` task at all (`HH303: Unrecognized task 'docgen'`), so this job
+failed on every run. Fixed by adding the require; verified locally
+(`npx hardhat docgen` now exits 0 and writes to `docgen/`, and
+`hardhat compile`/`hardhat test` are unaffected by the added plugin).
+**Not fixed**: the same job's "Deploy to GitHub Pages" step (gated
+`if: github.ref == 'refs/heads/main'`, so it never runs on a PR and
+doesn't block this PR's CI) sets `publish_dir: ./docs` -- but
+`hardhat-docgen`'s actual output directory is `docgen/`, not `docs/`.
+As written, merging to `main` would publish this repository's markdown
+documentation (`docs/audit/`, `docs/security/`, etc.) to GitHub Pages
+instead of the generated Solidity API docs. Left for a maintainer to
+decide the intended behavior (point `publish_dir` at `docgen/`, or
+configure `hardhat-docgen`'s own `outputDir` to `docs/api` or similar)
+rather than guessed at, since it's dormant on every branch but `main`
+and doesn't affect this PR's mergeability.
+
 ## LOW / INFO
 
 ### L1. `CTGOneV3Optimized.calculateFee()` used unnecessary raw-storage assembly
