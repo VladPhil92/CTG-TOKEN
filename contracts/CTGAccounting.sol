@@ -33,6 +33,7 @@ contract CTGAccounting is
     bytes32 public constant AUDITOR_ROLE = keccak256("AUDITOR_ROLE");
     bytes32 public constant ORACLE_ROLE = keccak256("ORACLE_ROLE");
     bytes32 public constant UPGRADER_ROLE = keccak256("UPGRADER_ROLE");
+    bytes32 public constant RECORDER_ROLE = keccak256("RECORDER_ROLE");
 
     // ============ Enums ============
     enum TransactionType {
@@ -188,6 +189,10 @@ contract CTGAccounting is
         uint256 transactionId;
     }
 
+    // Appended after initial layout (upgrade-safe: new variable added at the
+    // end of storage, nothing existing reordered or resized).
+    uint256 public maxOracleAge; // Max age (seconds) before a rate is considered stale for auto-tracking
+
     // ============ Events ============
     event TransactionRecorded(
         uint256 indexed id,
@@ -249,15 +254,17 @@ contract CTGAccounting is
         _grantRole(ACCOUNTANT_ROLE, _admin);
         _grantRole(AUDITOR_ROLE, _admin);
         _grantRole(UPGRADER_ROLE, _admin);
-        
+        _grantRole(RECORDER_ROLE, _admin);
+
         if (_priceOracle != address(0)) {
             _grantRole(ORACLE_ROLE, _priceOracle);
         }
-        
+
         // Initialize configuration
         nextTransactionId = 1;
         taxReportingThreshold = 600 * 10**8; // $600 USD (8 decimals)
         autoTrackingEnabled = true;
+        maxOracleAge = 1 hours;
         
         // Set default taxable transaction types
         taxableTypes[TransactionType.SWAP] = true;
@@ -266,6 +273,37 @@ contract CTGAccounting is
         taxableTypes[TransactionType.CASHBACK] = true;
         taxableTypes[TransactionType.STAKING] = false;
         taxableTypes[TransactionType.UNSTAKING] = true;
+    }
+
+    /**
+     * @notice Migration for a proxy that was already initialized before
+     * RECORDER_ROLE and maxOracleAge existed in this contract.
+     * @dev initialize() (above) only ever runs once, at first deployment
+     * -- upgrading an already-initialized proxy to this implementation
+     * does NOT re-run it. Without this migration, such a proxy would end
+     * up with maxOracleAge == 0 (its zero-value default), which makes
+     * autoTrackTransfer()'s staleness check (block.timestamp - rate.timestamp
+     * > maxOracleAge) true for every rate, silently disabling all
+     * auto-tracking; and with nobody holding RECORDER_ROLE, so
+     * recordTransaction() would revert for the very admin who used to be
+     * able to call it. Callable exactly once per proxy (reinitializer(2)),
+     * only by an existing DEFAULT_ADMIN_ROLE holder -- which every
+     * already-initialized proxy already has from its original initialize()
+     * call. A fresh deployment on this contract version doesn't need it
+     * (initialize() already sets both), but calling it afterward is a safe
+     * no-op (_grantRole on an already-held role, and maxOracleAge reset to
+     * the same 1-hour default).
+     * @param recorder Address to grant RECORDER_ROLE to (pass address(0) to skip)
+     */
+    function migrateRecorderRoleAndOracleAge(address recorder)
+        external
+        reinitializer(2)
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        maxOracleAge = 1 hours;
+        if (recorder != address(0)) {
+            _grantRole(RECORDER_ROLE, recorder);
+        }
     }
 
     // ============ Transaction Recording ============
@@ -288,11 +326,30 @@ contract CTGAccounting is
         uint256 exchangeRate,
         TransactionType txType,
         string memory memo
-    ) external nonReentrant returns (uint256) {
+    ) external onlyRole(RECORDER_ROLE) nonReentrant returns (uint256) {
+        return _recordTransaction(from, to, amount, currency, exchangeRate, txType, memo);
+    }
+
+    /**
+     * @dev Shared implementation used by both the role-gated public entry
+     * point above and the token-triggered auto-tracking hook below. Kept
+     * internal (not called via `this.`) so it cannot be reentered through
+     * an unrelated external call path and so it is not itself an
+     * unauthenticated entry point.
+     */
+    function _recordTransaction(
+        address from,
+        address to,
+        uint256 amount,
+        Currency currency,
+        uint256 exchangeRate,
+        TransactionType txType,
+        string memory memo
+    ) internal returns (uint256) {
         // Validate inputs
         if (amount == 0) revert InvalidAmount();
         if (exchangeRate == 0) revert InvalidExchangeRate();
-        
+
         // Calculate value in currency
         uint256 valueInCurrency = (amount * exchangeRate) / 10**18;
         
@@ -349,17 +406,23 @@ contract CTGAccounting is
     ) external {
         if (!autoTrackingEnabled) return;
         if (msg.sender != address(ctgToken)) revert UnauthorizedAccess();
-        
-        // Get current exchange rate
-        uint256 rate = currentRates[Currency.USD].rate;
-        if (rate == 0) rate = 100000000; // Default $1 if no oracle
-        
-        this.recordTransaction(
+
+        // Without a valid, fresh oracle rate there is no reliable USD
+        // valuation for this transfer. Previously this fell back to a
+        // hardcoded $1/CTG, which silently fabricated accounting and PnL
+        // data. Skip auto-tracking instead -- callers of this function
+        // (CTGOneV3._update) already wrap the call in try/catch, so a plain
+        // early return here simply means "not tracked", not "priced at $1".
+        ExchangeRate memory usdRate = currentRates[Currency.USD];
+        if (!usdRate.isValid || usdRate.rate == 0) return;
+        if (block.timestamp - usdRate.timestamp > maxOracleAge) return;
+
+        _recordTransaction(
             from,
             to,
             amount,
             Currency.USD,
-            rate,
+            usdRate.rate,
             TransactionType.TRANSFER,
             "Auto-tracked transfer"
         );
@@ -489,8 +552,17 @@ contract CTGAccounting is
         Currency currency,
         uint256 rate
     ) external onlyRole(ORACLE_ROLE) {
+        _updateExchangeRate(currency, rate);
+    }
+
+    /**
+     * @dev Shared implementation for updateExchangeRate/batchUpdateRates.
+     * Not called via `this.` so batchUpdateRates does not need this
+     * contract's own address to separately hold ORACLE_ROLE.
+     */
+    function _updateExchangeRate(Currency currency, uint256 rate) internal {
         if (rate == 0) revert InvalidExchangeRate();
-        
+
         currentRates[currency] = ExchangeRate({
             rate: rate,
             timestamp: block.timestamp,
@@ -532,9 +604,9 @@ contract CTGAccounting is
         uint256[] calldata rates
     ) external onlyRole(ORACLE_ROLE) {
         if (currencies.length != rates.length) revert InvalidAmount();
-        
+
         for (uint256 i = 0; i < currencies.length; i++) {
-            this.updateExchangeRate(currencies[i], rates[i]);
+            _updateExchangeRate(currencies[i], rates[i]);
         }
     }
 

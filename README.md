@@ -5,6 +5,39 @@ CTG Token is the blockchain layer of the CTG ecosystem, built around an ERC-20 t
 > **Production safety notice**
 >
 > The production token already exists on Polygon PoS and has holders. Repository code, testnet deployments, experimental contracts, and production state must therefore be treated as separate concerns. **Do not deploy a new token or execute a Mainnet upgrade solely because a newer contract exists in this repository.** Any Mainnet action must first verify the live proxy/implementation, storage layout, privileged roles, deployment history, and upgrade path.
+# CTG One - Tourism Ecosystem on Polygon
+
+A comprehensive blockchain solution for the travel and tourism industry
+featuring loyalty rewards, booking management, staking benefits, and
+multi-currency accounting.
+
+## CTG TOKEN — NETWORK STATUS
+
+This section is the entry point for "what's real" in this repository.
+Full detail and provenance for every address below lives in
+[`deployments/`](./deployments/) — treat that directory as the source of
+truth and this table as a summary of it, not the other way around.
+
+### PRODUCTION — Polygon PoS Mainnet (chain ID 137)
+
+| | |
+|---|---|
+| Token | CTG One (CTG) |
+| Canonical address | `0xe4200d6beD0DB8E720Cbb840c572182676515132` |
+| Verified (read-only, on-chain) | name, symbol, decimals (18), totalSupply (15,980,000,000 CTG), paused (false) |
+| **Not yet verified** | which contract in `contracts/` (if any) this corresponds to, deployer, deployment block, admin/owner, upgrade history |
+
+**Important:** the bytecode at this address does not match OpenZeppelin's
+standard proxy bytecode and does not cleanly resolve to any `.sol` file
+currently in this repo. Do not assume `CTGOneV3` or any other local
+contract is "the" production implementation — see
+[`deployments/polygon-mainnet.json`](./deployments/polygon-mainnet.json)
+for exactly what was and wasn't confirmed, and how to confirm the rest.
+This repository is working toward being the reliable technical source for
+this existing asset — it is not the place a new mainnet deployment should
+come from.
+
+### TESTNET — Polygon Amoy (chain ID 80002)
 
 ---
 
@@ -190,6 +223,56 @@ npm ci
 ```
 
 ### Compile
+None of these are the production token. See
+[`deployments/polygon-amoy.json`](./deployments/polygon-amoy.json).
+
+### EXPERIMENTAL — not deployed anywhere
+
+- `contracts/experimental/CTGOneV3Optimized.sol` — gas-optimization
+  prototype, not referenced by any deploy script or test. See
+  `contracts/experimental/README.md`.
+
+## CI/CD safety
+
+There is **no automatic mainnet (or testnet) deployment in this
+repository's CI.** `.github/workflows/ci-cd.yml` runs lint/compile/test/
+coverage/Slither only. `.github/workflows/mainnet-release.yml` is
+`workflow_dispatch`-only and runs compile/test/Slither as a readiness
+check — it does not call any deploy or upgrade script. Any real mainnet
+action is a separate, manual, human-approved procedure. See
+`docs/audit/` for the full remediation record.
+
+## Key Features (ecosystem contracts, testnet)
+
+### Loyalty Rewards
+- 5 membership tiers (Bronze → Diamond)
+- 1-3% cashback rates
+- Points system & referral bonuses
+
+### Booking Management
+- Secure escrow system
+- 4 refund policies (Strict → Super Flexible)
+- 2.5% platform commission
+
+### Staking System
+- 7 pool types (Standard → Partnership)
+- 5-15% APY with travel benefits
+- Lounge access, upgrades, priority check-in
+
+### Accounting
+- 15 currency pairs (fiat + crypto)
+- Automatic transaction tracking
+- Tax reporting & FIFO cost basis
+
+Claims above describe designed/implemented functionality in this repo's
+contracts, tested on Polygon Amoy — they are not claims about the
+production mainnet token pending the verification described above.
+
+## Quick Start
+
+```bash
+# Install dependencies
+npm ci
 
 ```bash
 npm run compile
@@ -381,5 +464,20 @@ MIT License.
 ---
 
 ## Disclaimer
+# Deploy to Amoy (local key, not from CI)
+npm run deploy:amoy
+```
+
+## Documentation
+
+- [`deployments/`](./deployments/) — canonical address registry (start here)
+- [`docs/audit/`](./docs/audit/) — remediation findings, baseline, mainnet
+  readiness checklist
+- [`docs/security/`](./docs/security/) — privileged roles, governance model
+- `/documentation-archive`, `/documentation` — historical reports and
+  project summaries; treat anything there as historical context, not
+  current production status, unless cross-checked against `deployments/`.
+
+## License
 
 This repository contains blockchain software and experimental protocol components. Documentation of token supply, APY, market price, valuation, rewards, or other economic metrics must not be interpreted as a guarantee of liquidity, return, market value, or future performance.

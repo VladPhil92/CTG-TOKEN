@@ -20,12 +20,37 @@ async function main() {
 
     // Configuration
     const TIMELOCK_DELAY = 48 * 60 * 60; // 48 hours in seconds
-    const MULTISIG_OWNERS = [
-        deployerAddress,
-        // Add additional multi-sig owners here
-        // "0x1234567890123456789012345678901234567890",
-        // "0xABCDEF1234567890ABCDEF1234567890ABCDEF12",
-    ];
+
+    // A real multisig means a deployed threshold wallet (e.g. a Gnosis
+    // Safe) that itself enforces N-of-M approval before it can act.
+    // Earlier versions of this script also accepted a comma-separated
+    // MULTISIG_OWNERS list of independent EOAs passed directly as
+    // TimelockController's proposers/executors -- but TimelockController's
+    // role checks are OR, not threshold: giving 3 EOAs the proposer/executor
+    // role means any ONE of them alone can schedule and execute an
+    // operation, with no requirement that the others agree. That is 3
+    // independent single points of failure, not a multisig, even though it
+    // looks like one from the config. Only a single Safe address (or
+    // equivalent threshold-wallet contract) closes that gap, so that's now
+    // the only accepted input. Fail closed rather than silently deploying
+    // governance an attacker can compromise via any one of several keys.
+    const SAFE_ADDRESS = process.env.SAFE_ADDRESS;
+
+    if (!SAFE_ADDRESS) {
+        throw new Error(
+            "Refusing to deploy governance: no SAFE_ADDRESS env var set. Set it to a deployed " +
+            "Gnosis Safe (or equivalent threshold-wallet) address. A list of individual EOA " +
+            "owners passed directly to the Timelock is NOT a multisig -- each one could act " +
+            "alone -- see docs/security/GOVERNANCE_ARCHITECTURE.md."
+        );
+    }
+    if (SAFE_ADDRESS.toLowerCase() === deployerAddress.toLowerCase()) {
+        throw new Error(
+            "Refusing to deploy governance: SAFE_ADDRESS is the deployer's own EOA. " +
+            "That is a single key, not a multisig. Set SAFE_ADDRESS to a real deployed Safe."
+        );
+    }
+    const MULTISIG_OWNERS = [SAFE_ADDRESS];
 
     // Step 1: Deploy Timelock Controller
     console.log("📋 Step 1: Deploying Timelock Controller...");
@@ -67,19 +92,24 @@ async function main() {
 
     // Step 3: Verify roles
     console.log("📋 Step 3: Verifying Role Configuration...");
-    const DEFAULT_ADMIN_ROLE = "0x0000000000000000000000000000000000000000000000000000000000000000";
+    // NOTE: CTGOneV3.sol does not define a SNAPSHOT_ROLE (its roles are
+    // DEFAULT_ADMIN_ROLE, PAUSER_ROLE, UPGRADER_ROLE, FEE_MANAGER_ROLE --
+    // see contracts/CTGOneV3.sol and docs/security/PRIVILEGED_ROLES.md).
+    // A previous version of this script checked for SNAPSHOT_ROLE anyway;
+    // AccessControl.hasRole() doesn't revert for an unknown role (it's just
+    // a mapping lookup), so that check silently always printed the same
+    // result rather than failing loudly. Removed rather than left as
+    // configuration drift.
+    const DEFAULT_ADMIN_ROLE = ethers.ZeroHash;
     const PAUSER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("PAUSER_ROLE"));
-    const SNAPSHOT_ROLE = ethers.keccak256(ethers.toUtf8Bytes("SNAPSHOT_ROLE"));
     const UPGRADER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("UPGRADER_ROLE"));
 
     const hasAdminRole = await ctgToken.hasRole(DEFAULT_ADMIN_ROLE, timelockAddress);
     const hasPauserRole = await ctgToken.hasRole(PAUSER_ROLE, timelockAddress);
-    const hasSnapshotRole = await ctgToken.hasRole(SNAPSHOT_ROLE, timelockAddress);
     const hasUpgraderRole = await ctgToken.hasRole(UPGRADER_ROLE, timelockAddress);
 
     console.log("   Timelock has DEFAULT_ADMIN_ROLE:", hasAdminRole ? "✅" : "❌");
     console.log("   Timelock has PAUSER_ROLE:", hasPauserRole ? "✅" : "❌");
-    console.log("   Timelock has SNAPSHOT_ROLE:", hasSnapshotRole ? "✅" : "❌");
     console.log("   Timelock has UPGRADER_ROLE:", hasUpgraderRole ? "✅" : "❌");
 
     // Step 4: Get token info
@@ -120,7 +150,6 @@ async function main() {
         roles: {
             admin: timelockAddress,
             pauser: timelockAddress,
-            snapshot: timelockAddress,
             upgrader: timelockAddress
         }
     };

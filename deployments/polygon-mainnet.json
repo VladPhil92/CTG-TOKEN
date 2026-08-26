@@ -1,0 +1,56 @@
+{
+  "network": "polygon",
+  "chainId": 137,
+  "canonical": true,
+  "lastVerified": "2026-08-26",
+  "verificationMethod": "read-only JSON-RPC eth_call / eth_getStorageAt against two independent public Polygon RPC endpoints (polygon-bor-rpc.publicnode.com, polygon.drpc.org). No PolygonScan/Etherscan API key was available in this session, so source-verification status and deployment history could not be pulled from the block explorer API (api.etherscan.io/v2/api requires a key; polygonscan.com blocks scripted requests with a Cloudflare 403).",
+  "token": {
+    "name": "CTG One",
+    "symbol": "CTG",
+    "address": "0xe4200d6beD0DB8E720Cbb840c572182676515132",
+    "decimals": 18,
+    "totalSupply": "15980000000000000000000000000",
+    "totalSupplyHuman": "15,980,000,000 CTG",
+    "paused": false,
+    "note": "name/symbol/decimals/totalSupply/paused were read live via eth_call and match the figures long claimed in documentation/PROJECT_STATUS.md and README.md. This is strong (not absolute) evidence this is the intended production token."
+  },
+  "deployment": {
+    "transactionHash": null,
+    "blockNumber": null,
+    "deployer": null,
+    "status": "unverified",
+    "howToObtain": "Requires PolygonScan/Etherscan API key (set ETHERSCAN_API_KEY) and a call to https://api.etherscan.io/v2/api?chainid=137&module=account&action=txlist&address=0xe4200d6beD0DB8E720Cbb840c572182676515132&startblock=0&sort=asc, or manual lookup on polygonscan.com/address/0xe4200d6beD0DB8E720Cbb840c572182676515132 (first transaction)."
+  },
+  "proxy": {
+    "isProxy": true,
+    "standard": "unverified-nonstandard",
+    "note": "The deployed bytecode at this address is a small (~90 byte) hand-rolled proxy that CALLDATACOPYs and DELEGATECALLs unconditionally on every call (classic minimal-proxy fallback pattern). It also embeds the canonical EIP-1967 implementation-slot constant (0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bb) as a literal, but eth_getStorageAt on that exact slot returns 0x0 on two independent RPC nodes. Raw storage slot 0 instead holds a nonzero address (0xfc65eacf3d1226bae2eef82eed3981061f332d1b), which itself only carries ~170 bytes of code -- too small to be a full ERC-20 implementation, suggesting either a second proxy hop (beacon/factory-style) or a storage layout this session could not fully resolve without verified source or a debug trace. Calling the standard EIP-1967 accessor selectors implementation() (0x5c60da1b) and admin() (0xf851a440) both revert, confirming this is NOT OpenZeppelin's ERC1967Proxy/TransparentUpgradeableProxy bytecode.",
+    "implementation": null,
+    "implementationStatus": "unverified",
+    "storageSlot0RawAddress": "0xfc65eacf3d1226bae2eef82eed3981061f332d1b",
+    "admin": null,
+    "conclusionForRepo": "Given the proxy bytecode is ~90 bytes and the address in storage slot 0 carries only ~170 bytes of code, this mainnet contract's bytecode does NOT match any contract compiled from this repository (CTGOne.sol deploys ~6KB of runtime code directly and is non-upgradeable; CTGOneV3/CTGOneV3Optimized are OpenZeppelin UUPSUpgradeable contracts and, if deployed via hardhat-upgrades deployProxy(), would use OZ's own ERC1967Proxy bytecode, which is a well-known, different, and larger byte pattern than what is on-chain here). Per R0.2, this repository's Solidity sources should NOT be assumed to be the production implementation until verified source is retrieved (requires an Etherscan/PolygonScan API key) or a maintainer confirms it directly."
+  },
+  "governance": {
+    "owner": null,
+    "timelock": null,
+    "safe": null,
+    "status": "unverified",
+    "note": "owner() (0x8da5cb5b) reverts on this contract, so it is not a plain OpenZeppelin Ownable. Could be AccessControl-based (DEFAULT_ADMIN_ROLE) behind the unresolved implementation, or the proxy simply does not forward view calls that revert in the implementation for other reasons. Not determined in this session."
+  },
+  "dex": {
+    "name": "QuickSwap",
+    "version": "V2",
+    "pair": null,
+    "quoteToken": "USDC",
+    "lpOwner": null,
+    "status": "unverified",
+    "note": "No QuickSwap V2 Factory getPair() lookup was performed in this pass. See docs/audit/04-mainnet-readiness-checklist.md for the read-only procedure to run this next."
+  },
+  "verification": {
+    "sourceVerified": null,
+    "lastChecked": "2026-08-26",
+    "status": "unverified",
+    "note": "Block explorer source-code verification status could not be checked without an API key in this session."
+  }
+}

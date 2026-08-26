@@ -52,17 +52,21 @@ async function main() {
     console.log("   Total Supply:", ethers.formatEther(totalSupply), "CTG");
     console.log("   Owner Balance:", ethers.formatEther(ownerBalance), "CTG");
 
-    // Check roles
-    const DEFAULT_ADMIN_ROLE = "0x0000000000000000000000000000000000000000000000000000000000000000";
+    // Check roles. NOTE: CTGOneV3.sol defines DEFAULT_ADMIN_ROLE, PAUSER_ROLE,
+    // UPGRADER_ROLE, FEE_MANAGER_ROLE only -- there is no SNAPSHOT_ROLE (and
+    // no snapshot feature) on this contract. A previous version of this
+    // script checked hasRole() for a SNAPSHOT_ROLE that doesn't exist and
+    // set `snapshot: true` in the saved deployment metadata below; both were
+    // configuration drift and have been removed rather than left silently
+    // wrong. See docs/security/PRIVILEGED_ROLES.md.
+    const DEFAULT_ADMIN_ROLE = ethers.ZeroHash;
     const PAUSER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("PAUSER_ROLE"));
-    const SNAPSHOT_ROLE = ethers.keccak256(ethers.toUtf8Bytes("SNAPSHOT_ROLE"));
     const UPGRADER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("UPGRADER_ROLE"));
     const FEE_MANAGER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("FEE_MANAGER_ROLE"));
 
     console.log("\n🔐 Role Assignments:");
     console.log("   ADMIN:", await ctgToken.hasRole(DEFAULT_ADMIN_ROLE, deployer.address));
     console.log("   PAUSER:", await ctgToken.hasRole(PAUSER_ROLE, deployer.address));
-    console.log("   SNAPSHOT:", await ctgToken.hasRole(SNAPSHOT_ROLE, deployer.address));
     console.log("   UPGRADER:", await ctgToken.hasRole(UPGRADER_ROLE, deployer.address));
     console.log("   FEE_MANAGER:", await ctgToken.hasRole(FEE_MANAGER_ROLE, deployer.address));
 
@@ -88,7 +92,6 @@ async function main() {
             upgradeable: true,
             pausable: true,
             burnable: true,
-            snapshot: true,
             vesting: true,
             fees: true,
             antiWhale: true,
