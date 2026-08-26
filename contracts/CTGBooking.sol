@@ -285,20 +285,61 @@ contract CTGBooking is
         RefundPolicy refundPolicy,
         string memory bookingRef
     ) external nonReentrant returns (uint256) {
+        return _createBooking(
+            msg.sender,
+            provider,
+            amount,
+            serviceType,
+            serviceDate,
+            checkInDate,
+            checkOutDate,
+            refundPolicy,
+            bookingRef
+        );
+    }
+
+    /**
+     * @dev Shared booking-creation logic. Takes `traveler` explicitly
+     * (always msg.sender of the external entry point that calls it) instead
+     * of reading msg.sender internally, and is called directly -- never via
+     * `this.` -- so it cannot collide with an already-active nonReentrant
+     * guard and cannot end up attributing the booking to this contract's
+     * own address instead of the real caller.
+     */
+    function _createBooking(
+        address traveler,
+        address provider,
+        uint256 amount,
+        ServiceType serviceType,
+        uint256 serviceDate,
+        uint256 checkInDate,
+        uint256 checkOutDate,
+        RefundPolicy refundPolicy,
+        string memory bookingRef
+    ) private returns (uint256) {
         if (provider == address(0)) revert InvalidAddress();
         if (amount == 0) revert InvalidAmount();
         if (serviceDate < block.timestamp) revert InvalidDates();
         if (!serviceProviders[provider].isActive) revert UnauthorizedAction();
-        
+
         uint256 bookingId = nextBookingId++;
-        
+
         // Transfer tokens to escrow
-        ctgToken.transferFrom(msg.sender, address(this), amount);
-        
+        ctgToken.transferFrom(traveler, address(this), amount);
+
+        // refundDeadline is normally "24h before service", but serviceDate
+        // is only guaranteed to be >= block.timestamp above, not >= 24h in
+        // the future. Falling straight into `serviceDate - 24 hours` would
+        // underflow (panic) for a booking made less than 24h before its own
+        // service date. Fall back to "now" in that case instead.
+        uint256 refundDeadline = serviceDate >= block.timestamp + 24 hours
+            ? serviceDate - 24 hours
+            : block.timestamp;
+
         // Create booking
         bookings[bookingId] = Booking({
             bookingId: bookingId,
-            traveler: msg.sender,
+            traveler: traveler,
             serviceProvider: provider,
             amount: amount,
             escrowAmount: amount,
@@ -310,23 +351,23 @@ contract CTGBooking is
             checkOutDate: checkOutDate,
             bookingReference: bookingRef,
             refundPolicy: refundPolicy,
-            refundDeadline: serviceDate - 24 hours,
+            refundDeadline: refundDeadline,
             cancellationFee: 0,
             pointsEarned: false,
             cashbackIssued: false
         });
-        
+
         // Update tracking
-        userBookings[msg.sender].push(bookingId);
+        userBookings[traveler].push(bookingId);
         providerBookings[provider].push(bookingId);
         totalBookings++;
         totalEscrowValue += amount;
-        
+
         // Update provider statistics
         serviceProviders[provider].totalBookings++;
-        
-        emit BookingCreated(bookingId, msg.sender, provider, amount, serviceType);
-        
+
+        emit BookingCreated(bookingId, traveler, provider, amount, serviceType);
+
         return bookingId;
     }
 
@@ -356,9 +397,16 @@ contract CTGBooking is
             if (splits[i].recipient == address(0)) revert InvalidAddress();
         }
         if (totalPercentage != 10000) revert InvalidPercentage(); // Must equal 100%
-        
-        // Create base booking
-        uint256 bookingId = this.createBooking(
+
+        // Create base booking. Previously this called `this.createBooking(...)`,
+        // an external self-call that (a) collided with the nonReentrant guard
+        // already held by this function, causing every call to revert, and
+        // (b) would have made msg.sender inside createBooking equal to this
+        // contract's own address instead of the real traveler, had it not
+        // reverted first. Calling the shared internal helper directly with
+        // the real caller fixes both.
+        uint256 bookingId = _createBooking(
+            msg.sender,
             provider,
             amount,
             serviceType,
@@ -467,16 +515,23 @@ contract CTGBooking is
         }
         
         booking.status = BookingStatus.CANCELLED;
-        
+
         // Calculate refund based on policy
         uint256 refundAmount = _calculateRefund(bookingId);
-        
+
+        // Snapshot escrow before _issueRefund mutates it. _issueRefund
+        // already does `booking.escrowAmount -= amount`, so reading
+        // booking.escrowAmount again afterwards (as this code previously
+        // did) double-counted the refund and underflowed on a full refund
+        // (panic 0x11), reverting every cancellation that qualified for one.
+        uint256 escrowBeforeRefund = booking.escrowAmount;
+
         if (refundAmount > 0) {
             _issueRefund(bookingId, refundAmount);
         }
-        
+
         // Release remaining escrow to provider if any
-        uint256 providerAmount = booking.escrowAmount - refundAmount;
+        uint256 providerAmount = escrowBeforeRefund - refundAmount;
         if (providerAmount > 0) {
             // Apply platform commission
             uint256 commission = (providerAmount * platformCommission) / 10000;
