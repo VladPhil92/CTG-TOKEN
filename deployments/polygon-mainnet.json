@@ -3,7 +3,10 @@
   "chainId": 137,
   "canonical": true,
   "lastVerified": "2026-08-26",
-  "verificationMethod": "read-only JSON-RPC eth_call / eth_getStorageAt against two independent public Polygon RPC endpoints (polygon-bor-rpc.publicnode.com, polygon.drpc.org). No PolygonScan/Etherscan API key was available in this session, so source-verification status and deployment history could not be pulled from the block explorer API (api.etherscan.io/v2/api requires a key; polygonscan.com blocks scripted requests with a Cloudflare 403).",
+  "verificationMethod": "PolygonScan/Etherscan unified v2 API (api.etherscan.io/v2/api?chainid=137), using a PolygonScan API key supplied by the repo owner. Every address/role fact below was checked with module=contract&action=getsourcecode (verified source + Proxy/Implementation metadata), module=account&action=txlist (deployer's own contract-creation transactions), and direct module=proxy&action=eth_call to hasRole(bytes32,address) -- not reconstructed from event logs. The EIP-1967 implementation-slot constant used for cross-checks is 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc (64 hex chars after 0x -- a 63-char transcription of this same constant in an earlier pass produced a false 'non-standard proxy' conclusion; see 'history' below).",
+  "history": {
+    "priorErroneousConclusion": "An earlier pass in this repo's history recorded proxy.standard as 'unverified-nonstandard' and concluded 'this mainnet proxy's bytecode does NOT match any contract compiled from this repository.' That conclusion was WRONG and is superseded by this file. Root cause: the EIP-1967 implementation-slot constant used for eth_getStorageAt was transcribed as 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bb -- 63 hex characters, missing the trailing 'c' -- so every storage read queried the wrong (left-padded) slot and always returned zero. Re-derived programmatically (Python keccak) with an explicit length check in this pass; the corrected 64-char constant, queried against two independent sources (Etherscan's own eth_getStorageAt passthrough and a public RPC, polygon-bor-rpc.publicnode.com), both return the implementation address recorded below. Also, source-code verification via getsourcecode independently reports the same Implementation address without needing eth_getStorageAt at all -- a second, unrelated confirmation."
+  },
   "token": {
     "name": "CTG One",
     "symbol": "CTG",
@@ -12,31 +15,126 @@
     "totalSupply": "15980000000000000000000000000",
     "totalSupplyHuman": "15,980,000,000 CTG",
     "paused": false,
-    "note": "name/symbol/decimals/totalSupply/paused were read live via eth_call and match the figures long claimed in documentation/PROJECT_STATUS.md and README.md. This is strong (not absolute) evidence this is the intended production token."
+    "note": "name/symbol/decimals/totalSupply/paused were read live via eth_call and match the figures long claimed in documentation/PROJECT_STATUS.md and README.md."
   },
   "deployment": {
-    "transactionHash": null,
-    "blockNumber": null,
-    "deployer": null,
-    "status": "unverified",
-    "howToObtain": "Requires PolygonScan/Etherscan API key (set ETHERSCAN_API_KEY) and a call to https://api.etherscan.io/v2/api?chainid=137&module=account&action=txlist&address=0xe4200d6beD0DB8E720Cbb840c572182676515132&startblock=0&sort=asc, or manual lookup on polygonscan.com/address/0xe4200d6beD0DB8E720Cbb840c572182676515132 (first transaction)."
+    "transactionHash": "0xe74de72834d9a2343c802c9ea37a8cc238e0dc60621e5a89489a47d9ec821530",
+    "blockNumber": 82906828,
+    "timestamp": "2026-02-12T22:01:19Z",
+    "deployer": "0x0c041d358f98c7059c1635d32a3e4b728cab6534",
+    "status": "verified",
+    "note": "Confirmed via the deployer EOA's own txlist (module=account&action=txlist) -- this is the exact contract-creation transaction whose contractAddress is the CTG token proxy below."
   },
   "proxy": {
     "isProxy": true,
-    "standard": "unverified-nonstandard",
-    "note": "The deployed bytecode at this address is a small (~90 byte) hand-rolled proxy that CALLDATACOPYs and DELEGATECALLs unconditionally on every call (classic minimal-proxy fallback pattern). It also embeds the canonical EIP-1967 implementation-slot constant (0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bb) as a literal, but eth_getStorageAt on that exact slot returns 0x0 on two independent RPC nodes. Raw storage slot 0 instead holds a nonzero address (0xfc65eacf3d1226bae2eef82eed3981061f332d1b), which itself only carries ~170 bytes of code -- too small to be a full ERC-20 implementation, suggesting either a second proxy hop (beacon/factory-style) or a storage layout this session could not fully resolve without verified source or a debug trace. Calling the standard EIP-1967 accessor selectors implementation() (0x5c60da1b) and admin() (0xf851a440) both revert, confirming this is NOT OpenZeppelin's ERC1967Proxy/TransparentUpgradeableProxy bytecode.",
-    "implementation": null,
-    "implementationStatus": "unverified",
-    "storageSlot0RawAddress": "0xfc65eacf3d1226bae2eef82eed3981061f332d1b",
+    "standard": "OpenZeppelin ERC1967Proxy",
+    "implementation": "0xa8cf58cc55f8bf24f81c1c45b3c65bac82e1bef2",
+    "implementationStatus": "verified",
+    "implementationSourceMatchesRepo": true,
+    "implementationSourceMatchNote": "Fetched the mainnet implementation's full verified source via getsourcecode and diffed it byte-for-byte against contracts/CTGOneV3.sol in this repo at the commit this file was updated on: IDENTICAL, zero differences. This is the strongest possible confirmation that contracts/CTGOneV3.sol is the real, live mainnet CTG One token implementation.",
     "admin": null,
-    "conclusionForRepo": "Given the proxy bytecode is ~90 bytes and the address in storage slot 0 carries only ~170 bytes of code, this mainnet contract's bytecode does NOT match any contract compiled from this repository (CTGOne.sol deploys ~6KB of runtime code directly and is non-upgradeable; CTGOneV3/CTGOneV3Optimized are OpenZeppelin UUPSUpgradeable contracts and, if deployed via hardhat-upgrades deployProxy(), would use OZ's own ERC1967Proxy bytecode, which is a well-known, different, and larger byte pattern than what is on-chain here). Per R0.2, this repository's Solidity sources should NOT be assumed to be the production implementation until verified source is retrieved (requires an Etherscan/PolygonScan API key) or a maintainer confirms it directly."
+    "adminNote": "ERC1967Proxy (unlike TransparentUpgradeableProxy) has no separate on-chain 'admin' concept -- upgrade authority is enforced by CTGOneV3's own UPGRADER_ROLE check inside _authorizeUpgrade, not a proxy-level admin address. See governance.roles below for who currently holds UPGRADER_ROLE.",
+    "conclusionForRepo": "SUPERSEDED prior conclusion. contracts/CTGOneV3.sol IS the mainnet production implementation, confirmed by an exact source diff, not an inference from name/symbol/decimals matching alone."
   },
   "governance": {
-    "owner": null,
-    "timelock": null,
-    "safe": null,
-    "status": "unverified",
-    "note": "owner() (0x8da5cb5b) reverts on this contract, so it is not a plain OpenZeppelin Ownable. Could be AccessControl-based (DEFAULT_ADMIN_ROLE) behind the unresolved implementation, or the proxy simply does not forward view calls that revert in the implementation for other reasons. Not determined in this session."
+    "timelock": {
+      "address": "0x716c59fc3243085cb2cb44deb07772f2f9ed336c",
+      "contractName": "CTGOneGovernance (OpenZeppelin TimelockController)",
+      "deploymentBlock": 82908022,
+      "note": "Deployed by the same deployer EOA shortly after the 5 ecosystem proxies (see ecosystem below)."
+    },
+    "timelockOwnRoles": {
+      "PROPOSER_ROLE": { "0x0c041d358f98c7059c1635d32a3e4b728cab6534": true },
+      "EXECUTOR_ROLE": { "0x0c041d358f98c7059c1635d32a3e4b728cab6534": true },
+      "CANCELLER_ROLE": { "0x0c041d358f98c7059c1635d32a3e4b728cab6534": true },
+      "TIMELOCK_ADMIN_ROLE": { "0x0c041d358f98c7059c1635d32a3e4b728cab6534": false },
+      "note": "URGENT / NOT YET A REAL MULTISIG: the deployer EOA alone holds PROPOSER_ROLE, EXECUTOR_ROLE, and CANCELLER_ROLE on the timelock itself. TimelockController's roles are OR, not threshold (see 01-findings.md M2), so this single key alone can propose AND execute any timelocked action -- the 48h delay is real, but there is no second independent party who could block a malicious or mistaken proposal within that window. This is not yet the 'Safe (N-of-M) -> Timelock' model docs/security/GOVERNANCE_ARCHITECTURE.md describes as the target; it is 'single EOA -> Timelock -> roles', one layer short."
+    },
+    "roles": {
+      "note": "Checked via direct hasRole(bytes32,address) eth_call against each of the 5 ecosystem proxies below (ground truth, not reconstructed from event logs), for three addresses: the deployer EOA (0x0c041d358f98c7059c1635d32a3e4b728cab6534), the timelock (0x716c59fc3243085cb2cb44deb07772f2f9ed336c), and CTGEmergencyController (0x4e27cfe6c68e1178f594c1bb641e28026ac22151).",
+      "CTGOneV3 (token)": {
+        "address": "0xe4200d6beD0DB8E720Cbb840c572182676515132",
+        "DEFAULT_ADMIN_ROLE": { "deployer": false, "timelock": true, "emergencyController": false },
+        "UPGRADER_ROLE": { "deployer": true, "timelock": false, "emergencyController": false },
+        "FEE_MANAGER_ROLE": { "deployer": true, "timelock": false, "emergencyController": false },
+        "PAUSER_ROLE": { "deployer": true, "timelock": false, "emergencyController": true }
+      },
+      "CTGAccounting": {
+        "address": "0xfc65eacf3d1226bae2eef82eed3981061f332d1b",
+        "DEFAULT_ADMIN_ROLE": { "deployer": false, "timelock": true },
+        "UPGRADER_ROLE": { "deployer": true, "timelock": false },
+        "RECORDER_ROLE": { "deployer": false, "timelock": false, "emergencyController": false, "note": "Nobody holds RECORDER_ROLE. Consistent with the deployed implementation predating this repo's C2 fix (RECORDER_ROLE didn't exist yet when this proxy was initialized) -- see ecosystem.CTGAccounting.implementationStatus below." }
+      },
+      "CTGRewards": {
+        "address": "0x2a44d82c3c6cda9859039498669a803e544f0148",
+        "DEFAULT_ADMIN_ROLE": { "deployer": false, "timelock": true },
+        "UPGRADER_ROLE": { "deployer": true, "timelock": false }
+      },
+      "CTGStaking": {
+        "address": "0x53c6549cc822cfbd1dc7e31119f78fce13bd75b8",
+        "DEFAULT_ADMIN_ROLE": { "deployer": false, "timelock": true },
+        "UPGRADER_ROLE": { "deployer": true, "timelock": false }
+      },
+      "CTGBooking": {
+        "address": "0x8a1190f69b2b232881bf94500b6d12023faded4f",
+        "DEFAULT_ADMIN_ROLE": { "deployer": false, "timelock": true },
+        "UPGRADER_ROLE": { "deployer": true, "timelock": false }
+      },
+      "summary": "DEFAULT_ADMIN_ROLE was correctly migrated from the deployer EOA to the timelock on all 5 ecosystem proxies (deployer=false, timelock=true, everywhere checked). UPGRADER_ROLE was NOT migrated on any of the 5 proxies -- the deployer EOA alone can still authorize a UUPS upgrade on any of them, bypassing the timelock's 48h delay entirely. On the token specifically, FEE_MANAGER_ROLE was also not migrated (deployer can still change transfer fees/limits with zero delay), and PAUSER_ROLE is held by both the deployer AND CTGEmergencyController (the EmergencyController grant looks intentional; the deployer also still holding it is not itself dangerous -- pausing is a defensive action -- but it is one more live key with ecosystem-wide power that was never revoked as part of the migration)."
+    }
+  },
+  "ecosystem": {
+    "note": "All 5 addresses below are OpenZeppelin ERC1967Proxy contracts, discovered via the deployer EOA's own contract-creation transactions (module=account&action=txlist) and identified by their verified implementation's ContractName (module=contract&action=getsourcecode). Each maps 1:1 to a contract of the same name in this repo's contracts/ directory.",
+    "CTGOneV3": {
+      "proxy": "0xe4200d6beD0DB8E720Cbb840c572182676515132",
+      "implementation": "0xa8cf58cc55f8bf24f81c1c45b3c65bac82e1bef2",
+      "implementationStatus": "EXACT MATCH to contracts/CTGOneV3.sol in this repo (byte-for-byte source diff)."
+    },
+    "CTGAccounting": {
+      "proxy": "0xfc65eacf3d1226bae2eef82eed3981061f332d1b",
+      "implementation": "0x2a5dafb39685b154ab32d3b322c3db818cb21b9c",
+      "implementationStatus": "PRE-FIX VERSION. Diffed against the mainnet implementation's verified source: recordTransaction() has no access-control modifier at all (external nonReentrant only, matching 01-findings.md C2 exactly), autoTrackTransfer() still contains the 'if (rate == 0) rate = 100000000; // Default $1 if no oracle' fallback (matching C3 exactly), and RECORDER_ROLE does not appear anywhere in the source. This PR's C2/C3/H9 fixes exist only in this repository's contracts/CTGAccounting.sol -- they have NOT been deployed to this mainnet proxy. The live CTGAccounting contract is exploitable today exactly as described in C2/C3."
+    },
+    "CTGRewards": {
+      "proxy": "0x2a44d82c3c6cda9859039498669a803e544f0148",
+      "implementation": "0x7de8d4584c4ea991eae44bcd656ad3a026d1e7ad",
+      "implementationStatus": "NOT diffed line-by-line against the repo's current contracts/CTGRewards.sol. Confirmed: still uses the same non-idempotent, partner-self-reported settlement flow this repo's H6 finding describes as unresolved (PARTNER_ROLE-gated functions present, no processed/idempotency guard found). Does not use SafeERC20 (H8's fix is repo-only, not deployed)."
+    },
+    "CTGStaking": {
+      "proxy": "0x53c6549cc822cfbd1dc7e31119f78fce13bd75b8",
+      "implementation": "0x60d28fbb601426ff022b192d4f493d580544d8c4",
+      "implementationStatus": "DIFFERENT from both this repo's pre-fix and post-fix history: emergencyUnstake() on the deployed contract already routes the early-withdrawal penalty to a treasuryWallet (defaulting to admin), NOT back to the withdrawing user -- it does NOT reproduce the H3 bug this repo's remediation pass fixed. Treat H3's 'still live on mainnet' status as NOT APPLICABLE; H3 was a bug in a repo code path that, as far as this check went, was never the deployed one. Does not use SafeERC20 (H8's fix is repo-only)."
+    },
+    "CTGBooking": {
+      "proxy": "0x8a1190f69b2b232881bf94500b6d12023faded4f",
+      "implementation": "0x90fadf2431f5e0f56c6c9a3a07927b5a416f8be5",
+      "implementationStatus": "DIFFERENT from both this repo's pre-fix and post-fix history: createBookingWithSplits() on the deployed contract already calls a private _createBookingInternal() directly (no `this.createBooking()` self-call), and cancelBooking()'s escrow accounting already avoids the double-subtraction pattern (comment on-chain: 'Note: _issueRefund already deducted refundAmount from escrowAmount'). It does NOT reproduce the H1/H2 bugs this repo's remediation pass fixed. Treat H1/H2's 'still live on mainnet' status as NOT APPLICABLE for the same reason as CTGStaking above. Does not use SafeERC20 (H8's fix is repo-only)."
+    },
+    "conclusionForRepo": "The mainnet deployment is NOT simply 'this repo, pre-PR-#1'. CTGOneV3 is an exact match to the current repo. CTGAccounting is confirmed to be the specific pre-fix version C2/C3/H9 describe. CTGStaking and CTGBooking already contain fixes/designs equivalent to (but not necessarily identical in implementation to) H1/H2/H3, from some earlier, undocumented remediation this repo's git history does not capture. CTGRewards has not been fully compared. Do not assume any single 'mainnet = repo at commit X' equivalence for the ecosystem contracts without checking each one -- only CTGOneV3 has that guarantee."
+  },
+  "otherMainnetContracts": {
+    "note": "Discovered via the deployer EOA's own contract-creation transactions. None of these three contracts exist anywhere in this GitHub repository's git history -- their source below was pulled from PolygonScan's verified-source API, not authored or reviewed by any pass of this repo's remediation work. Do not assume they are safe, audited, or consistent with this repo's security posture; they are recorded here purely so this registry reflects everything actually live on mainnet.",
+    "CTGEmergencyController": {
+      "address": "0x4e27cfe6c68e1178f594c1bb641e28026ac22151",
+      "deploymentBlock": 82908025,
+      "isProxy": false,
+      "purpose": "A small AccessControl (non-upgradeable) contract holding an immutable reference to the CTGOneV3 token. Its EMERGENCY_ROLE holder(s) can call activateEmergency()/deactivateEmergency(), which call ctgToken.pause()/unpause(). Confirmed to hold PAUSER_ROLE on the CTGOneV3 proxy (see governance.roles above) -- this is what makes that pause/unpause capability real.",
+      "sourceVerified": true
+    },
+    "CTGOneV4": {
+      "address": "0xc8fd1ce724a3ca801df4a68e0066a8eed68cb500",
+      "deploymentBlock": 83292399,
+      "isProxy": false,
+      "purpose": "A standalone UUPS-upgradeable implementation contract, NOT currently wired as the CTGOneV3 proxy's active implementation (the proxy's EIP-1967 implementation slot still points at 0xa8cf58cc55f8bf24f81c1c45b3c65bac82e1bef2 / CTGOneV3, confirmed above). Appears to be a prepared-but-inactive upgrade target. Deployed roughly 5.5 days after the initial ecosystem deployment (block 83292399 vs. 82906828-82908025), by the same deployer EOA. Its source was not diffed against contracts/CTGOneV3.sol in this pass beyond confirming it compiles as a distinct, larger contract; treat its actual changes as unreviewed until someone with mainnet upgrade authority explains intent and this repo's maintainers review the diff.",
+      "sourceVerified": true
+    },
+    "CTGBuybackBurn": {
+      "address": "0x587b41cb32d4ca5a01cd9ac5ad1415275a7d5ef1",
+      "deploymentBlock": 83296066,
+      "isProxy": false,
+      "purpose": "Not reviewed in depth this pass beyond confirming it is verified source and its name. Likely implements a buyback-and-burn mechanism for CTG, referenced nowhere in this repo. Deployed about 40 minutes after CTGOneV4 by the same deployer EOA.",
+      "sourceVerified": true
+    }
   },
   "dex": {
     "name": "QuickSwap",
@@ -45,12 +143,12 @@
     "quoteToken": "USDC",
     "lpOwner": null,
     "status": "unverified",
-    "note": "No QuickSwap V2 Factory getPair() lookup was performed in this pass. See docs/audit/04-mainnet-readiness-checklist.md for the read-only procedure to run this next."
+    "note": "No QuickSwap V2 Factory getPair() lookup was performed in this pass either. See docs/audit/04-mainnet-readiness-checklist.md for the read-only procedure to run this next."
   },
   "verification": {
-    "sourceVerified": null,
+    "sourceVerified": true,
     "lastChecked": "2026-08-26",
-    "status": "unverified",
-    "note": "Block explorer source-code verification status could not be checked without an API key in this session."
+    "status": "verified",
+    "note": "CTGOneV3 proxy and implementation, CTGAccounting proxy and implementation, CTGRewards/CTGStaking/CTGBooking proxies and implementations, CTGOneGovernance (timelock), CTGEmergencyController, CTGOneV4, and CTGBuybackBurn are all PolygonScan-verified-source contracts, confirmed via module=contract&action=getsourcecode in this pass with a working API key."
   }
 }

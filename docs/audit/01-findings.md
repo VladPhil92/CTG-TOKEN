@@ -87,20 +87,106 @@ not hold `ORACLE_ROLE`, so every call reverted. Extracted
 `_updateExchangeRate()`, called directly from both entry points.
 
 ### H5. Mainnet canonical contract does not obviously match any `.sol` in this repo
-**Status: DOCUMENTED, not resolved.** Read-only on-chain verification
-(two independent public RPCs) shows `0xe4200d6beD0DB8E720Cbb840c572182676515132`
-on Polygon mainnet has `name/symbol/decimals/totalSupply/paused` matching
-CTG One's documented figures, but its bytecode is a small (~90 byte)
-custom proxy that does not match OpenZeppelin's `ERC1967Proxy`/
-`TransparentUpgradeableProxy`, and the address in its raw storage slot 0
-carries only ~170 bytes of code — too small to be a full ERC-20
-implementation, and inconsistent with the standard EIP-1967 implementation
-slot (which reads zero on both RPCs queried). Source verification via
-PolygonScan/Etherscan API requires a key not available in this session;
-the web UI blocks scripted requests (Cloudflare 403). See
-`deployments/polygon-mainnet.json` for the full record and how to resolve
-this. **No `.sol` file in this repo should be treated as "the" production
-implementation until this is resolved.**
+**Status: RESOLVED — the prior "DOCUMENTED, not resolved" conclusion in
+this finding was itself wrong, and is corrected here.** With a working
+PolygonScan/Etherscan API key, `0xe4200d6beD0DB8E720Cbb840c572182676515132`
+on Polygon mainnet is confirmed to be a standard OpenZeppelin `ERC1967Proxy`
+whose implementation, `0xa8cf58cc55f8bf24f81c1c45b3c65bac82e1bef2`, is
+**byte-for-byte identical** to `contracts/CTGOneV3.sol` in this repository
+(full verified source pulled via `getsourcecode` and diffed directly
+against the repo file — zero differences). `contracts/CTGOneV3.sol` IS
+the live, production mainnet token implementation.
+
+The earlier "non-standard proxy" conclusion was caused by a transcription
+bug in the *previous* pass, not a real on-chain fact: the EIP-1967
+implementation-slot constant used for `eth_getStorageAt` was written as
+`0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bb` —
+**63 hex characters, missing the trailing `c`** — so every storage read
+in that pass queried the wrong, left-padded slot and always got back
+`0x0`. The correct 64-character constant (`...382bbc`), re-derived
+programmatically (not by eye) and queried against two independent
+sources, returns the implementation address above; `getsourcecode`'s own
+`Implementation` field agrees independently, without needing
+`eth_getStorageAt` at all. See `deployments/polygon-mainnet.json` for the
+full record, including the raw verification data and the corrected
+constant.
+
+**This unblocks two things the prior finding blocked:** (1) this repo's
+Solidity source for `CTGOneV3` can now be treated as the real production
+implementation with high confidence; (2) it also means this pass could
+finally check whether the *other* four ecosystem proxies (Accounting,
+Rewards, Staking, Booking) run code matching this repo — see H10 below,
+which found that the answer is "not uniformly, and the differences
+matter."
+
+### H10. The mainnet ecosystem is not simply "this repo, at some earlier commit" — each of the 4 non-token proxies differs from the repo in its own way, and the differences are security-relevant
+**Status: DOCUMENTED, not something this pass can fix (see H11 for the
+part of this that's actually urgent).** Once H5 was resolved, this pass
+also identified and diffed the other 4 ecosystem proxies (all discovered
+from the deployer EOA's own contract-creation transactions, all
+`ERC1967Proxy` matching a `contracts/*.sol` name by verified source):
+
+| Contract | Proxy | Implementation | Status vs. this repo |
+|---|---|---|---|
+| `CTGAccounting` | `0xfc65eacf3d1226bae2eef82eed3981061f332d1b` | `0x2a5dafb39685b154ab32d3b322c3db818cb21b9c` | **Confirmed pre-fix.** `recordTransaction()` has no access-control modifier at all (matches C2 exactly), `autoTrackTransfer()` still has the `$1` fallback (matches C3 exactly), `RECORDER_ROLE` does not exist in the deployed source. This PR's C2/C3/H9 fixes are real fixes to this repo's code, but **have not been deployed** — the live contract is exploitable today exactly as C2/C3 describe. |
+| `CTGRewards` | `0x2a44d82c3c6cda9859039498669a803e544f0148` | `0x7de8d4584c4ea991eae44bcd656ad3a026d1e7ad` | Still uses the same non-idempotent, partner-self-reported settlement flow H6 describes as unresolved; no `SafeERC20`. Not diffed line-by-line against the repo beyond that. |
+| `CTGStaking` | `0x53c6549cc822cfbd1dc7e31119f78fce13bd75b8` | `0x60d28fbb601426ff022b192d4f493d580544d8c4` | **Does NOT reproduce H3.** The deployed `emergencyUnstake()` already routes the penalty to a `treasuryWallet` (defaulting to admin), not back to the user — different code than either this repo's pre-fix or post-fix `CTGStaking.sol`. No `SafeERC20`. |
+| `CTGBooking` | `0x8a1190f69b2b232881bf94500b6d12023faded4f` | `0x90fadf2431f5e0f56c6c9a3a07927b5a416f8be5` | **Does NOT reproduce H1/H2.** The deployed `createBookingWithSplits()` already calls a private `_createBookingInternal()` directly (no `this.`-call reentrancy collision), and `cancelBooking()`'s escrow math already avoids the double-subtraction (there's even an on-chain comment noting it). No `SafeERC20`. |
+
+Practically: **H3's "penalty sent back to user" bug and H1/H2's
+self-call/double-subtract bugs were real bugs in this repository's code
+history, and this pass's fixes for them are correct and worth keeping,
+but none of the three are currently exploitable on the live mainnet
+`CTGStaking`/`CTGBooking` contracts** — those were apparently deployed
+from a different, undocumented line of the codebase that this repo's git
+history doesn't capture. Do not report H1/H2/H3 as "still open on
+mainnet" without re-checking; do not assume the reverse either (that
+mainnet is uniformly ahead of the repo) — `CTGAccounting` is uniformly
+*behind*. Check `deployments/polygon-mainnet.json`'s `ecosystem` section
+per-contract before making either claim. `SafeERC20` (H8) is not deployed
+anywhere in the ecosystem; that gap is real everywhere, mainnet included,
+even though it isn't actively exploitable against the current, always-
+reverting `CTGOneV3` token.
+
+### H11. `UPGRADER_ROLE`/`FEE_MANAGER_ROLE` were never migrated off the deployer EOA on any of the 5 live mainnet proxies — the single most urgent finding in this document
+**Status: URGENT, requires an on-chain action only the deployer-key
+holder can take. Not something this session can fix (no key access, and
+R0.1 forbids on-chain actions regardless).** Direct `hasRole()` checks
+(ground truth, not log reconstruction) against all 5 ecosystem proxies
+(`CTGOneV3`, `CTGAccounting`, `CTGRewards`, `CTGStaking`, `CTGBooking`)
+show:
+
+- `DEFAULT_ADMIN_ROLE` **was** correctly migrated: the deployer EOA
+  (`0x0c041d358f98c7059c1635d32a3e4b728cab6534`) holds it on **none** of
+  the 5 proxies; the timelock (`CTGOneGovernance`,
+  `0x716c59fc3243085cb2cb44deb07772f2f9ed336c`) holds it on **all 5**.
+- `UPGRADER_ROLE` was **not** migrated on **any** of the 5 proxies —
+  the deployer EOA alone can still push an unreviewed UUPS upgrade to
+  any of them, right now, bypassing the timelock's 48h delay entirely.
+- On the token specifically, `FEE_MANAGER_ROLE` also was not migrated
+  (deployer can still change transfer fees, anti-whale limits, and the
+  fee recipient with zero delay). `PAUSER_ROLE` is held by both the
+  deployer and `CTGEmergencyController` — the `EmergencyController`
+  grant is correct/intentional, the deployer also still holding it is a
+  smaller, lower-severity gap (pausing is a defensive action, not one
+  that moves funds or changes logic).
+- The timelock's own internal roles compound this: `PROPOSER_ROLE`,
+  `EXECUTOR_ROLE`, and `CANCELLER_ROLE` on `CTGOneGovernance` are **all**
+  held solely by the same deployer EOA. There is no Safe, no second
+  signer, nothing — this is "single EOA -> Timelock -> roles", one full
+  layer short of the "Safe (N-of-M) -> Timelock -> roles" model
+  `docs/security/GOVERNANCE_ARCHITECTURE.md` describes as the target.
+
+**Net effect: the 48h timelock currently protects nothing.** The same
+key that would have to wait 48h to act *through* the timelock can act
+*around* it immediately via `UPGRADER_ROLE`/`FEE_MANAGER_ROLE`. This is
+not a design gap to schedule for later — it is a live security posture
+issue on a token with real holders, and closing it only requires
+`grantRole`/`revokeRole` calls the deployer key can already make (no new
+contract deploy). See `docs/security/PRIVILEGED_ROLES.md` and
+`docs/security/GOVERNANCE_ARCHITECTURE.md` for the exact roles/addresses
+involved, and the "Manual Actions Required" section of
+`04-mainnet-readiness-checklist.md` for the specific transactions needed.
 
 ### H6. `CTGRewards`: partner-reported settlement amounts drive cashback with no independent verification
 **Status: NOT FIXED — deferred.** `PARTNER_ROLE` holders can influence
