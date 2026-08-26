@@ -90,7 +90,7 @@ jobs:
         run: npx hardhat test
 
       - name: Generate gas report
-        run: npx hardhat test --report-gas
+        run: REPORT_GAS=true npx hardhat test
 
   coverage:
     name: Code Coverage
