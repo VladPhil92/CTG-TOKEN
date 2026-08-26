@@ -20,12 +20,39 @@ async function main() {
 
     // Configuration
     const TIMELOCK_DELAY = 48 * 60 * 60; // 48 hours in seconds
-    const MULTISIG_OWNERS = [
-        deployerAddress,
-        // Add additional multi-sig owners here
-        // "0x1234567890123456789012345678901234567890",
-        // "0xABCDEF1234567890ABCDEF1234567890ABCDEF12",
-    ];
+
+    // A single EOA (even the deployer's own address) is NOT a multisig.
+    // This must be a real Gnosis Safe (or equivalent contract wallet)
+    // address, or a genuine list of independent owner EOAs, supplied
+    // explicitly -- never defaulted. Fail closed rather than silently
+    // deploying governance controlled by one key.
+    const SAFE_ADDRESS = process.env.SAFE_ADDRESS;
+    const MULTISIG_OWNERS_ENV = process.env.MULTISIG_OWNERS; // comma-separated addresses, used only if SAFE_ADDRESS is not set
+
+    let MULTISIG_OWNERS;
+    if (SAFE_ADDRESS) {
+        MULTISIG_OWNERS = [SAFE_ADDRESS];
+    } else if (MULTISIG_OWNERS_ENV) {
+        MULTISIG_OWNERS = MULTISIG_OWNERS_ENV.split(",").map((a) => a.trim()).filter(Boolean);
+    } else {
+        MULTISIG_OWNERS = [];
+    }
+
+    if (MULTISIG_OWNERS.length === 0) {
+        throw new Error(
+            "Refusing to deploy governance: no SAFE_ADDRESS or MULTISIG_OWNERS env var set. " +
+            "Set SAFE_ADDRESS to a deployed Gnosis Safe address, or MULTISIG_OWNERS to a comma-separated " +
+            "list of independent owner addresses. A single deployer EOA is not a multisig -- see " +
+            "docs/security/GOVERNANCE_ARCHITECTURE.md."
+        );
+    }
+    if (MULTISIG_OWNERS.length === 1 && MULTISIG_OWNERS[0].toLowerCase() === deployerAddress.toLowerCase()) {
+        throw new Error(
+            "Refusing to deploy governance: the only configured owner is the deployer's own address. " +
+            "That is a single EOA, not a multisig. Set SAFE_ADDRESS to a real Safe, or provide multiple " +
+            "independent MULTISIG_OWNERS."
+        );
+    }
 
     // Step 1: Deploy Timelock Controller
     console.log("📋 Step 1: Deploying Timelock Controller...");
@@ -67,19 +94,24 @@ async function main() {
 
     // Step 3: Verify roles
     console.log("📋 Step 3: Verifying Role Configuration...");
-    const DEFAULT_ADMIN_ROLE = "0x0000000000000000000000000000000000000000000000000000000000000000";
+    // NOTE: CTGOneV3.sol does not define a SNAPSHOT_ROLE (its roles are
+    // DEFAULT_ADMIN_ROLE, PAUSER_ROLE, UPGRADER_ROLE, FEE_MANAGER_ROLE --
+    // see contracts/CTGOneV3.sol and docs/security/PRIVILEGED_ROLES.md).
+    // A previous version of this script checked for SNAPSHOT_ROLE anyway;
+    // AccessControl.hasRole() doesn't revert for an unknown role (it's just
+    // a mapping lookup), so that check silently always printed the same
+    // result rather than failing loudly. Removed rather than left as
+    // configuration drift.
+    const DEFAULT_ADMIN_ROLE = ethers.ZeroHash;
     const PAUSER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("PAUSER_ROLE"));
-    const SNAPSHOT_ROLE = ethers.keccak256(ethers.toUtf8Bytes("SNAPSHOT_ROLE"));
     const UPGRADER_ROLE = ethers.keccak256(ethers.toUtf8Bytes("UPGRADER_ROLE"));
 
     const hasAdminRole = await ctgToken.hasRole(DEFAULT_ADMIN_ROLE, timelockAddress);
     const hasPauserRole = await ctgToken.hasRole(PAUSER_ROLE, timelockAddress);
-    const hasSnapshotRole = await ctgToken.hasRole(SNAPSHOT_ROLE, timelockAddress);
     const hasUpgraderRole = await ctgToken.hasRole(UPGRADER_ROLE, timelockAddress);
 
     console.log("   Timelock has DEFAULT_ADMIN_ROLE:", hasAdminRole ? "✅" : "❌");
     console.log("   Timelock has PAUSER_ROLE:", hasPauserRole ? "✅" : "❌");
-    console.log("   Timelock has SNAPSHOT_ROLE:", hasSnapshotRole ? "✅" : "❌");
     console.log("   Timelock has UPGRADER_ROLE:", hasUpgraderRole ? "✅" : "❌");
 
     // Step 4: Get token info
@@ -120,7 +152,6 @@ async function main() {
         roles: {
             admin: timelockAddress,
             pauser: timelockAddress,
-            snapshot: timelockAddress,
             upgrader: timelockAddress
         }
     };
