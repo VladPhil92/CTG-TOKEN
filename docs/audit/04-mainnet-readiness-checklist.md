@@ -1,0 +1,92 @@
+# Mainnet Readiness Checklist
+
+Status as of this remediation pass (`audit/ctg-token-remediation` work,
+committed to branch `claude/ctg-one-token-analysis-zlqaiq`). Checked items
+were verified in this pass, not assumed.
+
+- [x] `npm ci` works on a clean checkout
+- [x] `npx hardhat compile` works (58 Solidity files, no errors)
+- [x] Unit/integration tests run: **107/111 passing** (up from 104/111 at
+      baseline; remaining 4 are pre-existing, documented in
+      `01-findings.md` M6/M7, not caused by anything in this pass)
+- [ ] Security tests (Slither, `npm audit`, `npm run test:coverage`) — not
+      run in this pass; `.github/workflows/mainnet-release.yml` runs
+      Slither on `workflow_dispatch` but that workflow was not triggered
+      here. **Run before treating anything as mainnet-ready.**
+- [ ] CI passes end-to-end on GitHub Actions — fixes were verified locally
+      (`npm ci`, compile, test); the workflow itself was not executed on
+      GitHub in this pass since that requires a push/PR event.
+- [x] No automatic Mainnet deployment exists in CI (`C1`, fixed)
+- [ ] Mainnet contract is fully registered in a source of truth — partially
+      done: `deployments/polygon-mainnet.json` records everything that
+      could be verified read-only; deployer, deployment block/tx,
+      implementation address, admin, and source-verification status remain
+      `unverified` (needs an Etherscan/PolygonScan API key — see that
+      file's `deployment`/`proxy`/`verification` sections for exact curl
+      commands)
+- [ ] Frontend does not use a placeholder/testnet address for production —
+      **not done**: `frontend/App.jsx` and the widget components were not
+      touched this pass (Phase 9 of the source prompt was not reached).
+      Still points at testnet addresses; needs the network-config
+      centralization work before it's safe to call "production-ready".
+- [ ] Frontend has no hardcoded test-transfer buttons — not audited this
+      pass.
+- [x] No `$1` fallback for CTG valuation (`C3`, fixed)
+- [x] `recordTransaction` is not open to any wallet (`C2`, fixed)
+- [x] Staking penalty goes to a treasury, not back to the user (`H3`, fixed)
+- [ ] Reward reserve separated from principal (`H7`) — **not done**, see
+      `01-findings.md`
+- [x] `createBookingWithSplits` no longer calls `this.createBooking` (`H1`,
+      fixed)
+- [ ] Cashback/rewards are idempotent and booking-linked (`H6`) — **not
+      done**, see `01-findings.md`
+- [x] `CTGOneV3Optimized` cannot be deployed accidentally — moved to
+      `contracts/experimental/`, not referenced by any deploy script, its
+      unsafe assembly removed regardless
+- [x] Snapshot doesn't appear as a feature where it doesn't exist (`M3`,
+      fixed)
+- [x] Governance script no longer calls a single EOA a "multisig" (`M2`,
+      fixed)
+- [ ] Subgraph matches the real ABI — **not audited this pass** (Phase 10
+      of the source prompt was not reached; `subgraph/` still targets
+      Amoy only and was not cross-checked against current contract events)
+- [x] README separates production/testnet/experimental
+- [x] Privileged roles documented (`docs/security/PRIVILEGED_ROLES.md`)
+- [x] No secrets found committed in the repository (checked `.env`
+      patterns, hardcoded private keys, `.openzeppelin/` manifest files —
+      the only long hex strings found there are bytecode-hash map keys,
+      not credentials; `hardhat.config.js` sources its key only from
+      `process.env.PRIVATE_KEY`)
+- [x] No Mainnet transaction was executed in this pass (all on-chain reads
+      were `eth_call`/`eth_getCode`/`eth_getStorageAt` against public RPCs;
+      no `deployProxy`, `upgradeProxy`, `upgradeToAndCall`, or any
+      state-changing call was made)
+
+## Not attempted this pass — explicitly out of scope, not silently skipped
+
+- GitHub branch protection on `main` (Phase 17 of the source prompt) — this
+  session has no GitHub admin API access to configure it. **Manual action
+  required**: a repo admin should enable "require pull request",
+  "require status checks", "no force push", "no branch deletion", "require
+  review before merge" on `main`.
+- QuickSwap V2 pair/reserves/LP read-only audit (Phase 18) — not run;
+  `deployments/polygon-mainnet.json`'s `dex` section is entirely
+  `unverified`.
+- Documentation sweep for "production ready"/"guaranteed APY"/etc. claims
+  across `documentation/` and `documentation-archive/` (Phase 14/16 of the
+  source prompt) — not run; see `01-findings.md` L3.
+
+## Recommendation
+
+**MAINNET HARDENING REQUIRED.**
+
+Not `NOT READY` — real, confirmed bugs were fixed and CI's accidental-deploy
+risk is closed. Not `TESTNET READY` either — that undersells the mainnet
+work done. Not `MAINNET READY FOR CONTROLLED UPGRADE` — that would require,
+at minimum: (a) resolving H5 (confirming what contract, if any in this
+repo, the mainnet proxy actually runs), (b) actually running Slither/
+coverage, (c) closing H6/H7, and (d) getting `DEFAULT_ADMIN_ROLE`/
+`UPGRADER_ROLE` behind the Safe+Timelock model in
+`docs/security/GOVERNANCE_ARCHITECTURE.md` instead of an EOA — none of
+which happened in this pass, per its own scope limits and R0.1's
+prohibition on any on-chain action.
