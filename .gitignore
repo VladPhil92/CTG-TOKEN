@@ -10,6 +10,8 @@ node_modules/
 artifacts/
 cache/
 typechain-types/
+forge-out/
+forge-cache/
 
 # Coverage
 coverage/
