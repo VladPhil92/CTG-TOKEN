@@ -1,17 +1,15 @@
 name: Mainnet Readiness (validation only)
 
-# R0.1: this workflow is NOT allowed to deploy, upgrade, or send any Polygon
+# This workflow is NOT allowed to deploy, upgrade, or send any Polygon
 # Mainnet transaction. It is manually triggered only (workflow_dispatch) and
-# runs compile/test/security checks plus a dry-run "deployment plan" so a
-# human can review readiness before any real on-chain action is taken
-# separately, by hand, with explicit approval.
+# runs compile/test/security validation so a human can review readiness before
+# any separately approved on-chain procedure.
 #
-# CTG One already has a live mainnet token with real holders
-# (see deployments/polygon-mainnet.json). Do not add a `deploy` or `upgrade`
-# step to this workflow without updating deployments/polygon-mainnet.json's
-# `proxy.conclusionForRepo` note and getting explicit human sign-off first --
-# this repo's contracts have not yet been confirmed to be the mainnet
-# implementation.
+# CTG One already has a canonical live mainnet token with real holders. Its
+# current implementation is confirmed to match contracts/CTGOneV3.sol exactly;
+# see deployments/polygon-mainnet.json. Any future upgrade must preserve that
+# registry as the source of truth and follow the governance procedure rather
+# than deploying a second token/proxy.
 
 on:
   workflow_dispatch: {}
@@ -24,10 +22,6 @@ jobs:
   readiness-check:
     name: Mainnet Readiness Check (no deployment)
     runs-on: ubuntu-latest
-    # github/codeql-action/upload-sarif below needs security-events: write
-    # and (for its default wait-for-processing: true) actions: read on the
-    # GITHUB_TOKEN -- see the identical fix + explanation in ci-cd.yml's
-    # security job.
     permissions:
       contents: read
       actions: read
@@ -57,17 +51,17 @@ jobs:
         with:
           solc-version: ${{ env.SOLIDITY_VERSION }}
           sarif: results.sarif
-          fail-on: none
+          slither-config: slither.config.json
+          fail-on: high
 
       - name: Upload SARIF file
-        # Optional integration, not a gate -- see the identical note and
-        # explanation on this same step in ci-cd.yml's security job.
+        # Optional visualization only. Slither itself is the security gate.
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: results.sarif
 
-      - name: Confirm no deployment scripts run in this workflow
+      - name: Confirm validation-only policy
         run: |
-          echo "This workflow intentionally does NOT call deployProxy(), upgradeProxy(), upgradeToAndCall(), or run any script with --network polygon."
-          echo "Mainnet actions require a separate, explicitly human-approved procedure."
+          echo "This workflow intentionally performs no deploy, upgrade, transfer, grantRole, revokeRole, schedule, or execute transaction."
+          echo "Polygon mainnet signing is disabled by default in hardhat.config.js and requires an explicit local opt-in for separately approved procedures."
