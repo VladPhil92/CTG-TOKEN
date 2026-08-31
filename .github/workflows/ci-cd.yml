@@ -199,6 +199,11 @@ jobs:
     name: Generate Documentation
     runs-on: ubuntu-latest
     needs: test
+    # Publishing to gh-pages requires a write-capable GITHUB_TOKEN. Keep the
+    # permission scoped to this job only; every other job remains read-only
+    # unless it explicitly declares additional permissions.
+    permissions:
+      contents: write
     
     steps:
       - name: Checkout code
@@ -218,7 +223,7 @@ jobs:
 
       - name: Deploy to GitHub Pages
         if: github.ref == 'refs/heads/main'
-        uses: peaceiris/actions-gh-pages@v3
+        uses: peaceiris/actions-gh-pages@v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./docs
