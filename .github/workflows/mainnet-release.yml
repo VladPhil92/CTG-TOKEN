@@ -40,11 +40,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Compile contracts
         run: npx hardhat compile
 
-      - name: Run full test suite
+      - name: Run full Hardhat test suite
         run: npx hardhat test
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Run Foundry property suite
+        run: forge test --fuzz-runs 256
 
       - name: Run governance convergence tests
         run: npm run governance:test
@@ -67,5 +78,6 @@ jobs:
       - name: Confirm validation-only policy
         run: |
           echo "This workflow intentionally performs no deploy, upgrade, transfer, grantRole, revokeRole, schedule, or execute transaction."
+          echo "Hardhat, Foundry, dependency audit, Slither, and governance checks are validation gates only."
           echo "Governance convergence scripts generate calldata/evidence only; human-approved Safe/Timelock execution remains outside CI."
           echo "Polygon mainnet signing is disabled by default in hardhat.config.js and requires an explicit local opt-in for separately approved procedures."
