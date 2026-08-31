@@ -37,3 +37,9 @@ npm-debug.log*
 
 # Deployment files (keep only in local)
 deployment-*.json
+
+# Generated governance evidence (review/archive externally; do not commit as source)
+governance-convergence-plan.json
+ctg-accounting-upgrade-plan.json
+ctg-accounting-fork-simulation.json
+governance-readiness-report.json
