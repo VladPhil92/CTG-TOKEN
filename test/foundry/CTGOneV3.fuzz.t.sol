@@ -1,263 +1,186 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "forge-std/Test.sol";
-import "../contracts/CTGOneV3.sol";
-import "../contracts/test/CTGOneV3Invariants.sol";
+import {CTGOneV3} from "../../contracts/CTGOneV3.sol";
+import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 
 /**
- * @title CTGOneV3 Foundry Fuzz Tests
- * @notice Advanced fuzz testing using Foundry
- * @dev Run with: forge test --match-contract FuzzTest
+ * @title CTGOneV3FuzzTest
+ * @notice Foundry property tests aligned with the live CTGOneV3 API.
+ * @dev Deliberately avoids forge-std so the repository has no hidden git
+ *      submodule dependency. Assertions use require() and negative cases use
+ *      low-level calls. Every test deploys V3 behind an ERC1967 proxy because
+ *      the implementation constructor correctly disables initializers.
  */
-contract CTGOneV3FuzzTest is Test {
-    CTGOneV3 public token;
-    CTGOneV3Invariants public invariants;
-    
-    address public owner;
-    address public user1;
-    address public user2;
-    address public feeRecipient;
-    
-    uint256 constant INITIAL_SUPPLY = 15_980_000_000 ether;
-    
+contract CTGOneV3FuzzTest {
+    uint256 internal constant INITIAL_SUPPLY = 15_980_000_000 ether;
+    uint96 internal constant MAX_FEE_BPS = 960;
+
+    address internal constant RECIPIENT = address(0xA11CE);
+    address internal constant FEE_RECIPIENT = address(0xFEE);
+
+    CTGOneV3 internal implementation;
+    CTGOneV3 internal token;
+
     function setUp() public {
-        owner = address(this);
-        user1 = makeAddr("user1");
-        user2 = makeAddr("user2");
-        feeRecipient = makeAddr("feeRecipient");
-        
-        // Deploy token
-        token = new CTGOneV3();
-        token.initialize(owner);
-        
-        // Deploy invariant checker
-        invariants = new CTGOneV3Invariants(token);
-        
-        // Setup initial state
-        token.transfer(user1, 1_000_000 ether);
-        token.transfer(user2, 1_000_000 ether);
+        implementation = new CTGOneV3();
+        ERC1967Proxy proxy = new ERC1967Proxy(
+            address(implementation),
+            abi.encodeCall(CTGOneV3.initialize, (address(this)))
+        );
+        token = CTGOneV3(address(proxy));
     }
-    
-    // ============ Fuzz Tests: Transfer ============
-    
-    function testFuzz_transfer(address to, uint256 amount) public {
-        // Constraints
-        vm.assume(to != address(0));
-        vm.assume(to != address(token));
-        vm.assume(amount > 0 && amount <= token.balanceOf(owner));
-        
-        uint256 ownerBalanceBefore = token.balanceOf(owner);
-        uint256 recipientBalanceBefore = token.balanceOf(to);
-        
-        token.transfer(to, amount);
-        
-        // Assertions
-        assertEq(token.balanceOf(owner), ownerBalanceBefore - amount);
-        assertEq(token.balanceOf(to), recipientBalanceBefore + amount);
-        assertTrue(invariants.invariant_totalSupply());
-        assertTrue(invariants.invariant_balanceSum());
+
+    function _boundToBalance(uint256 seed) internal view returns (uint256) {
+        uint256 balance = token.balanceOf(address(this));
+        return seed % (balance + 1);
     }
-    
-    function testFuzz_transferWithFees(uint96 feePercentage, uint256 amount) public {
-        // Constraints
-        vm.assume(feePercentage > 0 && feePercentage <= 1000); // Max 10%
-        vm.assume(amount > 100 && amount <= 1_000_000 ether);
-        
-        // Setup fees
-        token.updateFees(feePercentage, feeRecipient, true);
-        
-        uint256 expectedFee = (amount * feePercentage) / 10000;
-        uint256 expectedAmount = amount - expectedFee;
-        
-        token.transfer(user1, amount);
-        
-        // Verify fee calculation is consistent
-        uint256 calculatedFee = token.calculateFee(amount);
-        assertEq(calculatedFee, expectedFee);
-        assertTrue(invariants.invariant_feeNeverExceedsPercentage());
+
+    function test_InitializationAndRoles() public view {
+        require(keccak256(bytes(token.name())) == keccak256(bytes("CTG One")), "wrong name");
+        require(keccak256(bytes(token.symbol())) == keccak256(bytes("CTG")), "wrong symbol");
+        require(token.decimals() == 18, "wrong decimals");
+        require(token.totalSupply() == INITIAL_SUPPLY, "wrong initial supply");
+        require(token.balanceOf(address(this)) == INITIAL_SUPPLY, "owner not funded");
+        require(token.hasRole(bytes32(0), address(this)), "missing admin role");
+        require(token.hasRole(token.PAUSER_ROLE(), address(this)), "missing pauser role");
+        require(token.hasRole(token.UPGRADER_ROLE(), address(this)), "missing upgrader role");
+        require(token.hasRole(token.FEE_MANAGER_ROLE(), address(this)), "missing fee role");
     }
-    
-    // ============ Fuzz Tests: Batch Transfer ============
-    
-    function testFuzz_batchTransfer(uint8 recipientCount, uint256 baseAmount) public {
-        // Constraints
-        vm.assume(recipientCount > 0 && recipientCount <= 50);
-        vm.assume(baseAmount > 0 && baseAmount <= 10_000 ether);
-        
-        uint256 totalAmount = uint256(recipientCount) * baseAmount;
-        vm.assume(totalAmount <= token.balanceOf(owner));
-        
-        // Create recipients and amounts
-        address[] memory recipients = new address[](recipientCount);
-        uint256[] memory amounts = new uint256[](recipientCount);
-        
-        for (uint256 i = 0; i < recipientCount; i++) {
-            recipients[i] = address(uint160(1000 + i));
+
+    function test_ImplementationInitializerIsLocked() public {
+        (bool ok,) = address(implementation).call(
+            abi.encodeCall(CTGOneV3.initialize, (address(this)))
+        );
+        require(!ok, "implementation initializer unexpectedly callable");
+    }
+
+    function test_FeeCapRejectsAboveProtocolMaximum() public {
+        (bool ok,) = address(token).call(
+            abi.encodeWithSelector(
+                CTGOneV3.updateFees.selector,
+                uint96(MAX_FEE_BPS + 1),
+                FEE_RECIPIENT
+            )
+        );
+        require(!ok, "fee above 9.6% accepted");
+    }
+
+    function testFuzz_TransferPreservesSupply(uint128 seed) public {
+        uint256 amount = _boundToBalance(seed);
+        uint256 supplyBefore = token.totalSupply();
+        uint256 senderBefore = token.balanceOf(address(this));
+        uint256 recipientBefore = token.balanceOf(RECIPIENT);
+
+        require(token.transfer(RECIPIENT, amount), "transfer failed");
+
+        require(token.totalSupply() == supplyBefore, "transfer changed supply");
+        require(token.balanceOf(address(this)) == senderBefore - amount, "sender delta wrong");
+        require(token.balanceOf(RECIPIENT) == recipientBefore + amount, "recipient delta wrong");
+    }
+
+    function testFuzz_FeeCalculationIsExactAndCapped(uint128 amountSeed, uint96 feeSeed) public {
+        uint96 feeBps = uint96(uint256(feeSeed) % (uint256(MAX_FEE_BPS) + 1));
+        uint256 amount = uint256(amountSeed);
+
+        token.updateFees(feeBps, FEE_RECIPIENT);
+        token.toggleFees(true);
+
+        uint256 expected = (amount * feeBps) / 10_000;
+        uint256 actual = token.calculateFee(amount);
+
+        require(actual == expected, "fee formula drift");
+        require(actual <= (amount * MAX_FEE_BPS) / 10_000, "fee exceeded protocol cap");
+    }
+
+    function testFuzz_FeeTransferConservesTransferredValue(uint128 amountSeed, uint96 feeSeed) public {
+        uint256 amount = _boundToBalance(amountSeed);
+        uint96 feeBps = uint96(uint256(feeSeed) % (uint256(MAX_FEE_BPS) + 1));
+
+        token.updateFees(feeBps, FEE_RECIPIENT);
+        token.toggleFees(true);
+
+        uint256 senderBefore = token.balanceOf(address(this));
+        uint256 recipientBefore = token.balanceOf(RECIPIENT);
+        uint256 feeRecipientBefore = token.balanceOf(FEE_RECIPIENT);
+        uint256 supplyBefore = token.totalSupply();
+        uint256 expectedFee = (amount * feeBps) / 10_000;
+
+        require(token.transfer(RECIPIENT, amount), "fee transfer failed");
+
+        require(token.balanceOf(address(this)) == senderBefore - amount, "sender paid wrong total");
+        require(
+            token.balanceOf(RECIPIENT) == recipientBefore + amount - expectedFee,
+            "recipient net amount wrong"
+        );
+        require(
+            token.balanceOf(FEE_RECIPIENT) == feeRecipientBefore + expectedFee,
+            "fee recipient amount wrong"
+        );
+        require(token.totalSupply() == supplyBefore, "fee transfer changed supply");
+    }
+
+    function testFuzz_BurnReducesSupplyExactly(uint128 seed) public {
+        uint256 amount = _boundToBalance(seed);
+        uint256 senderBefore = token.balanceOf(address(this));
+        uint256 supplyBefore = token.totalSupply();
+
+        token.burn(amount);
+
+        require(token.balanceOf(address(this)) == senderBefore - amount, "burn balance delta wrong");
+        require(token.totalSupply() == supplyBefore - amount, "burn supply delta wrong");
+    }
+
+    function testFuzz_BatchTransferConservesSupply(uint8 countSeed, uint96 amountSeed) public {
+        uint256 count = (uint256(countSeed) % 16) + 1;
+        uint256 baseAmount = (uint256(amountSeed) % (1_000 ether)) + 1;
+        uint256 total = count * baseAmount;
+
+        address[] memory recipients = new address[](count);
+        uint256[] memory amounts = new uint256[](count);
+        for (uint256 i = 0; i < count; ++i) {
+            recipients[i] = address(uint160(0x1000 + i));
             amounts[i] = baseAmount;
         }
-        
-        uint256 ownerBalanceBefore = token.balanceOf(owner);
-        
-        token.batchTransfer(recipients, amounts);
-        
-        // Verify each recipient received correct amount
-        for (uint256 i = 0; i < recipientCount; i++) {
-            assertEq(token.balanceOf(recipients[i]), baseAmount);
-        }
-        
-        assertEq(token.balanceOf(owner), ownerBalanceBefore - totalAmount);
-        assertTrue(invariants.invariant_totalSupply());
-    }
-    
-    // ============ Fuzz Tests: Burn ============
-    
-    function testFuzz_burn(uint256 amount) public {
-        vm.assume(amount > 0 && amount <= token.balanceOf(owner));
-        
-        uint256 totalSupplyBefore = token.totalSupply();
-        uint256 balanceBefore = token.balanceOf(owner);
-        
-        token.burn(amount);
-        
-        assertEq(token.totalSupply(), totalSupplyBefore - amount);
-        assertEq(token.balanceOf(owner), balanceBefore - amount);
-        
-        invariants.recordBurn(amount);
-        assertTrue(invariants.invariant_totalSupply());
-    }
-    
-    // ============ Fuzz Tests: Anti-Whale ============
-    
-    function testFuzz_antiWhaleEnforcement(uint128 maxWallet, uint256 transferAmount) public {
-        vm.assume(maxWallet > 1 ether && maxWallet < INITIAL_SUPPLY);
-        vm.assume(transferAmount > maxWallet && transferAmount <= token.balanceOf(owner));
-        
-        // Enable anti-whale
-        token.updateLimits(type(uint128).max, maxWallet);
-        token.toggleAntiWhale(true);
-        
-        address recipient = makeAddr("whale");
-        
-        // Should revert when exceeding limit
-        vm.expectRevert(CTGOneV3.TransferAmountExceedsMax.selector);
-        token.transfer(recipient, transferAmount);
-        
-        // Should succeed when whitelisted
-        token.setWhitelist(recipient, true);
-        token.transfer(recipient, transferAmount);
-        assertEq(token.balanceOf(recipient), transferAmount);
-    }
-    
-    // ============ Fuzz Tests: Vesting ============
-    
-    function testFuzz_vestingSchedule(
-        uint128 vestAmount,
-        uint64 duration,
-        uint64 cliffDuration,
-        uint256 warpTime
-    ) public {
-        // Constraints
-        vm.assume(vestAmount > 1 ether && vestAmount <= 1_000_000 ether);
-        vm.assume(duration > 0 && duration <= 365 days);
-        vm.assume(cliffDuration <= duration);
-        vm.assume(warpTime > 0 && warpTime <= duration * 2);
-        
-        address beneficiary = makeAddr("beneficiary");
-        
-        // Transfer tokens for vesting
-        token.transfer(beneficiary, vestAmount);
-        
-        // Create vesting schedule
-        vm.prank(owner);
-        token.createVestingSchedule(beneficiary, vestAmount, duration, cliffDuration);
-        
-        // Warp time
-        vm.warp(block.timestamp + warpTime);
-        
-        // Calculate expected releasable amount
-        uint256 releasable = token.getReleasableAmount(beneficiary);
-        
-        if (warpTime < cliffDuration) {
-            assertEq(releasable, 0, "No tokens before cliff");
-        } else if (warpTime >= duration + cliffDuration) {
-            assertEq(releasable, vestAmount, "All tokens after duration");
-        } else {
-            assertTrue(releasable > 0 && releasable <= vestAmount, "Partial release");
-        }
-        
-        assertTrue(invariants.invariant_vestingReleasedNeverExceedsTotal());
-    }
-    
-    // ============ Fuzz Tests: Snapshot ============
-    
-    function testFuzz_snapshot(uint8 snapshotCount, uint256 transferAmount) public {
-        vm.assume(snapshotCount > 0 && snapshotCount <= 20);
-        vm.assume(transferAmount > 0 && transferAmount <= 100_000 ether);
-        
-        uint256[] memory snapshotIds = new uint256[](snapshotCount);
-        uint256[] memory balances = new uint256[](snapshotCount);
-        
-        for (uint256 i = 0; i < snapshotCount; i++) {
-            // Take snapshot
-            snapshotIds[i] = token.snapshot();
-            balances[i] = token.balanceOf(user1);
-            
-            // Make transfer
-            token.transfer(user1, transferAmount);
-        }
-        
-        // Verify historical balances
-        for (uint256 i = 0; i < snapshotCount; i++) {
-            uint256 historicalBalance = token.balanceOfAt(user1, snapshotIds[i]);
-            assertEq(historicalBalance, balances[i]);
-        }
-        
-        assertTrue(invariants.invariant_snapshotMonotonicity());
-    }
-    
-    // ============ Fuzz Tests: Blacklist ============
-    
-    function testFuzz_blacklist(address[] memory accounts) public {
-        vm.assume(accounts.length > 0 && accounts.length <= 100);
-        
-        // Filter invalid addresses
-        for (uint256 i = 0; i < accounts.length; i++) {
-            vm.assume(accounts[i] != address(0));
-            vm.assume(accounts[i] != address(token));
-        }
-        
-        // Enable blacklist
-        token.toggleBlacklist(true);
-        
-        // Blacklist accounts
-        token.batchBlacklist(accounts, true);
-        
-        // Verify all are blacklisted
-        for (uint256 i = 0; i < accounts.length; i++) {
-            assertTrue(token.blacklisted(accounts[i]));
-            
-            // Should not be able to receive tokens
-            vm.expectRevert(CTGOneV3.AccountBlacklisted.selector);
-            token.transfer(accounts[i], 1 ether);
+
+        uint256 senderBefore = token.balanceOf(address(this));
+        uint256 supplyBefore = token.totalSupply();
+        require(senderBefore >= total, "fixture underfunded");
+
+        require(token.batchTransfer(recipients, amounts), "batch transfer failed");
+
+        require(token.balanceOf(address(this)) == senderBefore - total, "batch sender delta wrong");
+        require(token.totalSupply() == supplyBefore, "batch transfer changed supply");
+        for (uint256 i = 0; i < count; ++i) {
+            require(token.balanceOf(recipients[i]) == baseAmount, "batch recipient delta wrong");
         }
     }
-    
-    // ============ Invariant Tests ============
-    
-    function invariant_totalSupplyConsistency() public view {
-        assertTrue(invariants.invariant_totalSupply());
+
+    function testFuzz_WhitelistBypassesFees(uint128 amountSeed, uint96 feeSeed) public {
+        uint256 amount = _boundToBalance(amountSeed);
+        uint96 feeBps = uint96((uint256(feeSeed) % uint256(MAX_FEE_BPS)) + 1);
+
+        token.updateFees(feeBps, FEE_RECIPIENT);
+        token.toggleFees(true);
+        token.setWhitelist(RECIPIENT, true);
+
+        uint256 feeBefore = token.balanceOf(FEE_RECIPIENT);
+        uint256 recipientBefore = token.balanceOf(RECIPIENT);
+        require(token.transfer(RECIPIENT, amount), "whitelisted transfer failed");
+
+        require(token.balanceOf(RECIPIENT) == recipientBefore + amount, "whitelist did not bypass fee");
+        require(token.balanceOf(FEE_RECIPIENT) == feeBefore, "fee charged to whitelisted transfer");
     }
-    
-    function invariant_feeLogic() public view {
-        assertTrue(invariants.invariant_feeNeverExceedsPercentage());
-    }
-    
-    function invariant_antiWhale() public view {
-        assertTrue(invariants.invariant_antiWhaleEnforced());
-    }
-    
-    function invariant_vesting() public view {
-        assertTrue(invariants.invariant_vestingReleasedNeverExceedsTotal());
+
+    function test_UpgradeAuthorizationPreservesCoreState() public {
+        CTGOneV3 replacement = new CTGOneV3();
+        uint256 supplyBefore = token.totalSupply();
+        uint256 ownerBefore = token.balanceOf(address(this));
+
+        token.upgradeToAndCall(address(replacement), bytes(""));
+
+        require(token.totalSupply() == supplyBefore, "upgrade changed supply");
+        require(token.balanceOf(address(this)) == ownerBefore, "upgrade changed owner balance");
+        require(token.hasRole(token.UPGRADER_ROLE(), address(this)), "upgrade lost upgrader role");
     }
 }
