@@ -1,7 +1,7 @@
 {
   "name": "ctg-one-poc",
   "version": "1.0.0",
-  "description": "CTG One Token - Proof of Concept on Polygon Mumbai Testnet",
+  "description": "CTG One Token protocol and Polygon deployment tooling",
   "main": "index.js",
   "scripts": {
     "compile": "hardhat compile",
@@ -12,7 +12,7 @@
     "deploy:amoy": "hardhat run scripts/deploy.js --network amoy",
     "deploy:amoy:v3": "hardhat run scripts/deploy-v3.js --network amoy",
     "deploy:mumbai": "hardhat run scripts/deploy.js --network mumbai",
-    "deploy:polygon": "hardhat run scripts/deploy-v3.js --network polygon",
+    "deploy:polygon": "node -e \"throw new Error('Direct Polygon deployment is disabled: CTG already has a canonical mainnet proxy. Use the governed upgrade procedure instead.')\"",
     "deploy:localhost": "hardhat run scripts/deploy.js --network localhost",
     "interact:v3": "hardhat run scripts/interact-v3.js --network amoy",
     "verify:amoy": "hardhat verify --network amoy",
@@ -37,7 +37,9 @@
     "docs:generate": "hardhat docgen",
     "docs:natspec": "solidity-docgen --solc-module solc --templates ./docs-templates",
     "deploy:governance": "hardhat run scripts/deploy-with-governance.js --network amoy",
-    "propose:upgrade": "hardhat run scripts/propose-upgrade.js --network polygon"
+    "propose:upgrade": "hardhat run scripts/propose-upgrade.js --network polygon",
+    "audit:deps": "npm audit --omit=dev",
+    "audit:deps:all": "npm audit"
   },
   "keywords": [
     "ctg",
