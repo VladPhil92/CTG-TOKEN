@@ -37,7 +37,12 @@
     "docs:generate": "hardhat docgen",
     "docs:natspec": "solidity-docgen --solc-module solc --templates ./docs-templates",
     "deploy:governance": "hardhat run scripts/deploy-with-governance.js --network amoy",
-    "propose:upgrade": "hardhat run scripts/propose-upgrade.js --network polygon",
+    "propose:upgrade": "node scripts/propose-upgrade.js",
+    "governance:test": "hardhat test test/GovernanceConvergence.test.js",
+    "governance:plan": "node scripts/governance/plan-mainnet-convergence.js",
+    "governance:verify": "hardhat run scripts/governance/verify-mainnet-governance.js --network polygon",
+    "governance:prepare-accounting": "node scripts/governance/prepare-accounting-upgrade.js",
+    "governance:simulate-accounting": "hardhat run scripts/governance/simulate-accounting-upgrade.js --network hardhat",
     "audit:deps": "npm audit --omit=dev",
     "audit:deps:all": "npm audit"
   },
