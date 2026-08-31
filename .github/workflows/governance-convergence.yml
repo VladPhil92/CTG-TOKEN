@@ -1,0 +1,67 @@
+name: Governance Convergence Evidence (no transactions)
+
+# This workflow generates deterministic Safe/Timelock migration evidence only.
+# It has no secrets, no Polygon signer, and no transaction-submission step.
+
+on:
+  workflow_dispatch:
+    inputs:
+      safe_address:
+        description: 'Deployed Polygon Safe address to encode as target governance actor'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  evidence:
+    name: Build governance convergence evidence
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run governance plan tests
+        run: npm run governance:test
+
+      - name: Generate deterministic convergence plan
+        run: npm run governance:plan -- --safe "${{ inputs.safe_address }}" --out governance-convergence-plan.json
+
+      - name: Assert transaction-free evidence contract
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const plan = JSON.parse(fs.readFileSync('governance-convergence-plan.json', 'utf8'));
+          if (plan.safety.transactionSubmission !== false || plan.safety.signing !== false) {
+            throw new Error('Governance plan must remain transaction-free and signing-free.');
+          }
+          if (plan.phase1SafeToTimelock.actions.length !== 6) {
+            throw new Error('Unexpected Phase 1 action count.');
+          }
+          if (plan.phase2PrivilegedRolesToTimelock.actions.length !== 13) {
+            throw new Error('Unexpected Phase 2 action count.');
+          }
+          console.log('Evidence contract passed.');
+          NODE
+
+      - name: Upload governance evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: governance-convergence-evidence
+          path: governance-convergence-plan.json
+          if-no-files-found: error
+          retention-days: 30
