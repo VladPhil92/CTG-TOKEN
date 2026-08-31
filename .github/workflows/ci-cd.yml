@@ -14,7 +14,7 @@ jobs:
   lint:
     name: Lint Code
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -28,6 +28,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit production dependencies
+        # Development-tool advisories are triaged separately because the
+        # Hardhat compiler/audit stack is not shipped in an application
+        # runtime. A high/critical issue reachable from production deps is a
+        # release blocker.
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Run Solidity linter
         run: npx solhint 'contracts/**/*.sol'
 
@@ -38,7 +45,7 @@ jobs:
     name: Compile Contracts
     runs-on: ubuntu-latest
     needs: lint
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -67,7 +74,7 @@ jobs:
     name: Run Tests
     runs-on: ubuntu-latest
     needs: compile
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -92,11 +99,40 @@ jobs:
       - name: Generate gas report
         run: REPORT_GAS=true npx hardhat test
 
+  foundry:
+    name: Foundry Assurance
+    runs-on: ubuntu-latest
+    needs: compile
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install Solidity dependencies
+        run: npm ci
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Show Foundry version
+        run: forge --version
+
+      - name: Run Foundry property suite
+        run: forge test --fuzz-runs 256
+
   coverage:
     name: Code Coverage
     runs-on: ubuntu-latest
     needs: compile
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -125,18 +161,6 @@ jobs:
     name: Security Audit
     runs-on: ubuntu-latest
     needs: compile
-    # github/codeql-action/upload-sarif below needs security-events: write
-    # on the GITHUB_TOKEN to upload results.sarif, and -- since it defaults
-    # to wait-for-processing: true, which polls the run via GET
-    # /repos/{owner}/{repo}/actions/runs/{run_id} to confirm the upload
-    # finished -- also actions: read. contents: read is the (otherwise
-    # implicit) permission actions/checkout needs. No permissions: block
-    # existed anywhere in this workflow, so on a repo with restrictive
-    # default token permissions the upload step failed with "Resource not
-    # accessible by integration" -- confirmed via two rounds of this PR's
-    # own CI runs (security-events: write alone wasn't enough; the
-    # wait-for-processing poll needed actions: read too). Scoped to just
-    # this job (least privilege) rather than granted workflow-wide.
     permissions:
       contents: read
       actions: read
@@ -164,47 +188,24 @@ jobs:
           fail-on: high
 
       - name: Upload SARIF file
-        # Optional integration, not a gate: the real security check is the
-        # "Run Slither" step above (fail-on: high already fails this job on
-        # a real finding). This step additionally publishes results to
-        # GitHub's code-scanning UI, which requires "Code scanning" to be
-        # turned on for this repository under Settings -> Security -> Code
-        # security and analysis (a repo-admin setting this workflow cannot
-        # enable on its own). Confirmed via three rounds of this PR's own
-        # CI runs that this is the actual blocker, not a missing
-        # permission: the permissions above got the upload attempt past
-        # its earlier "Resource not accessible by integration" failures to
-        # the real error, "Code scanning is not enabled for this
-        # repository." continue-on-error so a repo without that feature
-        # turned on still gets a passing Security Audit job from Slither's
-        # own result, instead of failing CI over an optional integration.
+        # Slither is the security gate. SARIF publication is optional because
+        # private repository code scanning may not be enabled for every plan.
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: results.sarif
 
-  # NOTE (audit/ctg-token-remediation): automatic deployments have been
-  # removed from this push-triggered pipeline entirely. CTG One already has
-  # a live mainnet contract with real holders (see deployments/polygon-mainnet.json);
-  # this pipeline must never be able to deploy a new proxy/token on push.
-  # Any future deployment or upgrade is a deliberate, manually-triggered,
-  # human-approved action -- see .github/workflows/mainnet-release.yml, which
-  # is workflow_dispatch-only and currently validation-only (no deployProxy/
-  # upgradeProxy calls). Testnet experimentation should be run locally
-  # (`npx hardhat run scripts/deploy-v3.js --network amoy`) with a developer's
-  # own key, not from CI, until a testnet deploy workflow is deliberately
-  # reintroduced with explicit human trigger + review.
+  # Automatic Polygon deployments remain intentionally absent. CTG One has a
+  # canonical live proxy; mainnet changes use reviewed Safe -> Timelock
+  # evidence and are never broadcast by push-triggered CI.
 
   docs:
     name: Generate Documentation
     runs-on: ubuntu-latest
-    needs: test
-    # Publishing to gh-pages requires a write-capable GITHUB_TOKEN. Keep the
-    # permission scoped to this job only; every other job remains read-only
-    # unless it explicitly declares additional permissions.
+    needs: [test, foundry]
     permissions:
       contents: write
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
