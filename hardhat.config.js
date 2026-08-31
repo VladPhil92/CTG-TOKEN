@@ -6,6 +6,14 @@ require("hardhat-contract-sizer");
 require("hardhat-docgen");
 require("dotenv").config();
 
+// Polygon mainnet is an existing production environment with a canonical
+// CTG token/proxy. Keep read-only RPC access available by default, but do
+// not load a signing key merely because PRIVATE_KEY exists in the shell.
+// Any state-changing mainnet procedure must opt in deliberately.
+const mainnetSigningEnabled = process.env.CTG_MAINNET_SIGNING_ENABLED === "true";
+const polygonAccounts =
+  mainnetSigningEnabled && process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [];
+
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
   solidity: {
@@ -48,7 +56,7 @@ module.exports = {
     },
     polygon: {
       url: process.env.POLYGON_RPC_URL || "https://polygon-rpc.com",
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+      accounts: polygonAccounts,
       chainId: 137,
     },
   },
