@@ -1,10 +1,15 @@
 name: CTG One V3 CI/CD
 
+# Full assurance is intentionally manual. The repository is maintained through
+# explicit engineering phases, and automatic push/PR runs consume Actions
+# budget without adding value for every bot-generated dependency proposal.
 on:
-  push:
-    branches: [ main, develop ]
-  pull_request:
-    branches: [ main, develop ]
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Reason for running the full assurance suite'
+        required: false
+        type: string
 
 env:
   NODE_VERSION: '20'
@@ -29,10 +34,6 @@ jobs:
         run: npm ci
 
       - name: Audit production dependencies
-        # Development-tool advisories are triaged separately because the
-        # Hardhat compiler/audit stack is not shipped in an application
-        # runtime. A high/critical issue reachable from production deps is a
-        # release blocker.
         run: npm audit --omit=dev --audit-level=high
 
       - name: Run Solidity linter
@@ -214,16 +215,10 @@ jobs:
           fail-on: high
 
       - name: Upload SARIF file
-        # Slither is the security gate. SARIF publication is optional because
-        # private repository code scanning may not be enabled for every plan.
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: results.sarif
-
-  # Automatic Polygon deployments remain intentionally absent. CTG One has a
-  # canonical live proxy; mainnet changes use reviewed Safe -> Timelock
-  # evidence and are never broadcast by push-triggered CI.
 
   docs:
     name: Generate Documentation
@@ -249,7 +244,6 @@ jobs:
         run: npx hardhat docgen
 
       - name: Deploy to GitHub Pages
-        if: github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
