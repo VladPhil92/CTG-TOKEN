@@ -52,6 +52,7 @@
     "network:doctor": "node scripts/network/doctor.js",
     "network:polygon": "node scripts/network/doctor.js --network polygon",
     "network:amoy": "node scripts/network/doctor.js --network amoy",
+    "assurance:local": "node scripts/tooling/local-assurance.js",
     "audit:deps": "npm audit --omit=dev",
     "audit:deps:all": "npm audit"
   },
