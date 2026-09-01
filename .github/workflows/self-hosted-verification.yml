@@ -1,0 +1,95 @@
+name: CTG Self-Hosted Verification
+
+# This workflow is deliberately tied to a self-hosted runner. GitHub-hosted
+# runners are not used, so verification compute does not consume the private
+# repository's GitHub-hosted Actions minute quota.
+#
+# A verification run is requested by changing only .ctg/verification-request.json.
+# The request can select allowlisted phases; it cannot inject arbitrary shell.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.ctg/verification-request.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ctg-self-hosted-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: CTG dedicated runner assurance
+    if: github.actor == 'VladPhil92'
+    runs-on: [self-hosted, linux, x64, ctg-token]
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout requested revision
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read verification plan
+        id: plan
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const request = JSON.parse(fs.readFileSync('.ctg/verification-request.json', 'utf8'));
+          const allowed = new Set(['root', 'hardhat3']);
+          if (!Array.isArray(request.phases) || request.phases.length === 0) {
+            throw new Error('verification-request.json must contain phases');
+          }
+          for (const phase of request.phases) {
+            if (!allowed.has(phase)) throw new Error(`Unsupported verification phase: ${phase}`);
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `root=${request.phases.includes('root')}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `hardhat3=${request.phases.includes('hardhat3')}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `foundry=${request.foundry === true}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `slither=${request.slither === true}\n`);
+          NODE
+
+      - name: Use Node 20 for canonical Hardhat 2 baseline
+        if: steps.plan.outputs.root == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      - name: Verify canonical root toolchain
+        if: steps.plan.outputs.root == 'true'
+        env:
+          CTG_MAINNET_SIGNING_ENABLED: 'false'
+          PRIVATE_KEY: ''
+          POLYGON_RPC_URL: ''
+          AMOY_RPC_URL: ''
+        run: node scripts/runner/verify-phase.js --phase root --optional
+
+      - name: Use Node 22 for Hardhat 3 lane
+        if: steps.plan.outputs.hardhat3 == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.16.0'
+
+      - name: Verify Hardhat 3 compatibility lane
+        if: steps.plan.outputs.hardhat3 == 'true'
+        env:
+          CTG_MAINNET_SIGNING_ENABLED: 'false'
+          PRIVATE_KEY: ''
+          POLYGON_RPC_URL: ''
+          AMOY_RPC_URL: ''
+        run: node scripts/runner/verify-phase.js --phase hardhat3
+
+      - name: Preserve generated Hardhat 3 lockfile and source manifest
+        if: always() && steps.plan.outputs.hardhat3 == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: hardhat3-runtime-evidence
+          path: |
+            toolchains/hardhat3/package-lock.json
+            toolchains/hardhat3/.source-manifest.json
+          if-no-files-found: ignore
+          retention-days: 1
