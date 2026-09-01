@@ -6,13 +6,39 @@ require("hardhat-contract-sizer");
 require("hardhat-docgen");
 require("dotenv").config();
 
-// Polygon mainnet is an existing production environment with a canonical
-// CTG token/proxy. Keep read-only RPC access available by default, but do
-// not load a signing key merely because PRIVATE_KEY exists in the shell.
-// Any state-changing mainnet procedure must opt in deliberately.
+const POLYGON_MAINNET_RPC = "https://polygon.drpc.org";
+const POLYGON_AMOY_RPC = "https://polygon-amoy.drpc.org";
+const DEPRECATED_POLYGON_RPC_HOSTS = new Set([
+  "polygon-rpc.com",
+  "rpc-mainnet.polygon.technology",
+  "rpc-amoy.polygon.technology",
+  "polygon-mumbai-bor-rpc.publicnode.com",
+]);
+
+function resolvePolygonRpc(envName, fallback) {
+  const configured = process.env[envName]?.trim();
+  const rpcUrl = configured || fallback;
+  const hostname = new URL(rpcUrl).hostname.toLowerCase();
+
+  if (DEPRECATED_POLYGON_RPC_HOSTS.has(hostname)) {
+    throw new Error(
+      `${envName} points to deprecated Polygon RPC host ${hostname}. ` +
+        "Use a current Polygon PoS provider endpoint."
+    );
+  }
+
+  return rpcUrl;
+}
+
+// Polygon mainnet is an existing production environment with a canonical CTG
+// token/proxy. Read-only RPC access is available by default, but a signing key
+// is never loaded for mainnet unless the operator explicitly opts in.
 const mainnetSigningEnabled = process.env.CTG_MAINNET_SIGNING_ENABLED === "true";
 const polygonAccounts =
   mainnetSigningEnabled && process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [];
+
+const polygonRpcUrl = resolvePolygonRpc("POLYGON_RPC_URL", POLYGON_MAINNET_RPC);
+const amoyRpcUrl = resolvePolygonRpc("AMOY_RPC_URL", POLYGON_AMOY_RPC);
 
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
@@ -45,25 +71,21 @@ module.exports = {
       chainId: 1337,
     },
     amoy: {
-      url: process.env.AMOY_RPC_URL || "https://rpc-amoy.polygon.technology",
+      url: amoyRpcUrl,
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
       chainId: 80002,
-    },
-    mumbai: {
-      url: process.env.MUMBAI_RPC_URL || "https://polygon-mumbai-bor-rpc.publicnode.com",
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      chainId: 80001,
+      timeout: 60000,
     },
     polygon: {
-      url: process.env.POLYGON_RPC_URL || "https://polygon-rpc.com",
+      url: polygonRpcUrl,
       accounts: polygonAccounts,
       chainId: 137,
+      timeout: 60000,
     },
   },
   etherscan: {
     apiKey: {
-      polygonMumbai: process.env.POLYGONSCAN_API_KEY || "",
-      polygon: process.env.POLYGONSCAN_API_KEY || "",
+      polygon: process.env.POLYGONSCAN_API_KEY || process.env.ETHERSCAN_API_KEY || "",
     },
   },
   paths: {
@@ -72,9 +94,7 @@ module.exports = {
     cache: "./cache",
     artifacts: "./artifacts",
   },
-  contractFilePaths: [
-    "./contracts/CTGOne.sol"
-  ],
+  contractFilePaths: ["./contracts/CTGOne.sol"],
   gasReporter: {
     enabled: process.env.REPORT_GAS === "true",
     currency: "USD",
