@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ethers } from 'ethers';
+import { ensureWalletNetwork } from './walletNetwork';
 
-// CTG One V3 ABI (partial - key functions)
 const CTG_ABI = [
   "function balanceOf(address account) view returns (uint256)",
   "function transfer(address to, uint256 amount) returns (bool)",
@@ -24,9 +24,15 @@ const CTG_ABI = [
   "event TokensReleased(address indexed beneficiary, uint256 amount)"
 ];
 
-const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
-  const [provider, setProvider] = useState(null);
-  const [signer, setSigner] = useState(null);
+const DEFAULT_NETWORK = {
+  name: 'Polygon PoS',
+  chainId: 137,
+  nativeCurrency: 'POL',
+  rpcUrl: 'https://polygon.drpc.org',
+  explorerBaseUrl: 'https://polygonscan.com'
+};
+
+const CTGTokenWidget = ({ contractAddress, network = DEFAULT_NETWORK }) => {
   const [contract, setContract] = useState(null);
   const [account, setAccount] = useState(null);
   const [balance, setBalance] = useState('0');
@@ -38,84 +44,105 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
   const [success, setSuccess] = useState('');
   const [vestingInfo, setVestingInfo] = useState(null);
   const [feeInfo, setFeeInfo] = useState({ enabled: false, percentage: 0 });
+  const [burnAmount, setBurnAmount] = useState('');
+  const [batchRecipients, setBatchRecipients] = useState('');
+  const [batchAmounts, setBatchAmounts] = useState('');
 
-  // Initialize Web3
+  const resetConnection = () => {
+    setContract(null);
+    setAccount(null);
+    setBalance('0');
+    setTotalSupply('0');
+    setVestingInfo(null);
+    setFeeInfo({ enabled: false, percentage: 0 });
+    setSuccess('');
+  };
+
   useEffect(() => {
-    if (window.ethereum) {
-      const web3Provider = new ethers.BrowserProvider(window.ethereum);
-      setProvider(web3Provider);
-    }
+    if (!window.ethereum?.on) return undefined;
+
+    const handleAccountsChanged = () => resetConnection();
+    const handleChainChanged = () => resetConnection();
+
+    window.ethereum.on('accountsChanged', handleAccountsChanged);
+    window.ethereum.on('chainChanged', handleChainChanged);
+
+    return () => {
+      window.ethereum?.removeListener?.('accountsChanged', handleAccountsChanged);
+      window.ethereum?.removeListener?.('chainChanged', handleChainChanged);
+    };
   }, []);
 
-  // Connect wallet
   const connectWallet = async () => {
     try {
       setLoading(true);
       setError('');
 
-      if (!provider) {
-        throw new Error('MetaMask not detected');
+      if (!window.ethereum) {
+        throw new Error('MetaMask or another EIP-1193 wallet was not detected');
       }
 
-      // Request account access
-      await provider.send("eth_requestAccounts", []);
-      const web3Signer = await provider.getSigner();
+      await ensureWalletNetwork(window.ethereum, network);
+
+      const web3Provider = new ethers.BrowserProvider(window.ethereum);
+      await web3Provider.send('eth_requestAccounts', []);
+
+      const liveNetwork = await web3Provider.getNetwork();
+      if (Number(liveNetwork.chainId) !== network.chainId) {
+        throw new Error(`Wallet must be connected to ${network.name}`);
+      }
+
+      const web3Signer = await web3Provider.getSigner();
       const address = await web3Signer.getAddress();
-
-      setSigner(web3Signer);
-      setAccount(address);
-
-      // Initialize contract
       const tokenContract = new ethers.Contract(contractAddress, CTG_ABI, web3Signer);
+
+      setAccount(address);
       setContract(tokenContract);
-
-      // Check network
-      const network = await provider.getNetwork();
-      if (Number(network.chainId) !== chainId) {
-        throw new Error(`Please switch to network ${chainId}`);
-      }
-
-      setSuccess('Wallet connected successfully!');
+      setSuccess(`Wallet connected to ${network.name}`);
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err.message);
+      resetConnection();
+      setError(err.shortMessage || err.message || 'Wallet connection failed');
     } finally {
       setLoading(false);
     }
   };
 
-  // Load token data
   useEffect(() => {
-    if (contract && account) {
-      loadTokenData();
-      loadVestingInfo();
-      loadFeeInfo();
+    if (!contract || !account) return undefined;
 
-      // Set up event listeners
-      contract.on("Transfer", (from, to, value) => {
-        if (from === account || to === account) {
-          loadTokenData();
-        }
-      });
+    loadTokenData();
+    loadVestingInfo();
+    loadFeeInfo();
 
-      contract.on("TokensReleased", (beneficiary) => {
-        if (beneficiary === account) {
-          loadVestingInfo();
-          loadTokenData();
-        }
-      });
+    const normalizedAccount = account.toLowerCase();
+    const onTransfer = (from, to) => {
+      if (from.toLowerCase() === normalizedAccount || to.toLowerCase() === normalizedAccount) {
+        loadTokenData();
+      }
+    };
+    const onTokensReleased = (beneficiary) => {
+      if (beneficiary.toLowerCase() === normalizedAccount) {
+        loadVestingInfo();
+        loadTokenData();
+      }
+    };
 
-      return () => {
-        contract.removeAllListeners();
-      };
-    }
+    contract.on('Transfer', onTransfer);
+    contract.on('TokensReleased', onTokensReleased);
+
+    return () => {
+      contract.off('Transfer', onTransfer);
+      contract.off('TokensReleased', onTokensReleased);
+    };
   }, [contract, account]);
 
   const loadTokenData = async () => {
     try {
-      const bal = await contract.balanceOf(account);
-      const supply = await contract.totalSupply();
-      
+      const [bal, supply] = await Promise.all([
+        contract.balanceOf(account),
+        contract.totalSupply()
+      ]);
       setBalance(ethers.formatEther(bal));
       setTotalSupply(ethers.formatEther(supply));
     } catch (err) {
@@ -126,11 +153,7 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
   const loadVestingInfo = async () => {
     try {
       const releasable = await contract.getReleasableAmount(account);
-      if (releasable > 0) {
-        setVestingInfo({
-          releasable: ethers.formatEther(releasable)
-        });
-      }
+      setVestingInfo(releasable > 0n ? { releasable: ethers.formatEther(releasable) } : null);
     } catch (err) {
       console.error('Error loading vesting info:', err);
     }
@@ -138,18 +161,23 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
 
   const loadFeeInfo = async () => {
     try {
-      const enabled = await contract.feesEnabled();
-      const percentage = await contract.transferFeePercentage();
-      setFeeInfo({
-        enabled,
-        percentage: Number(percentage) / 100 // Convert basis points to percentage
-      });
+      const [enabled, percentage] = await Promise.all([
+        contract.feesEnabled(),
+        contract.transferFeePercentage()
+      ]);
+      setFeeInfo({ enabled, percentage: Number(percentage) / 100 });
     } catch (err) {
       console.error('Error loading fee info:', err);
     }
   };
 
-  // Transfer tokens
+  const parsePositiveAmount = (value, label) => {
+    if (!value || Number(value) <= 0) {
+      throw new Error(`${label} must be greater than zero`);
+    }
+    return ethers.parseEther(value);
+  };
+
   const handleTransfer = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -160,29 +188,22 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
       if (!ethers.isAddress(transferTo)) {
         throw new Error('Invalid recipient address');
       }
-
-      const amount = ethers.parseEther(transferAmount);
+      const amount = parsePositiveAmount(transferAmount, 'Transfer amount');
       const tx = await contract.transfer(transferTo, amount);
-      
       setSuccess('Transaction submitted...');
       await tx.wait();
-      
       setSuccess('Transfer successful!');
       setTransferTo('');
       setTransferAmount('');
-      
-      // Reload balance
       await loadTokenData();
-      
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err.message || 'Transfer failed');
+      setError(err.shortMessage || err.message || 'Transfer failed');
     } finally {
       setLoading(false);
     }
   };
 
-  // Release vested tokens
   const handleReleaseVested = async () => {
     setLoading(true);
     setError('');
@@ -192,22 +213,17 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
       const tx = await contract.releaseVestedTokens();
       setSuccess('Releasing vested tokens...');
       await tx.wait();
-      
       setSuccess('Vested tokens released successfully!');
       await loadVestingInfo();
       await loadTokenData();
-      
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err.message || 'Failed to release tokens');
+      setError(err.shortMessage || err.message || 'Failed to release tokens');
     } finally {
       setLoading(false);
     }
   };
 
-  // Burn tokens
-  const [burnAmount, setBurnAmount] = useState('');
-  
   const handleBurn = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -215,27 +231,20 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
     setSuccess('');
 
     try {
-      const amount = ethers.parseEther(burnAmount);
+      const amount = parsePositiveAmount(burnAmount, 'Burn amount');
       const tx = await contract.burn(amount);
-      
       setSuccess('Burning tokens...');
       await tx.wait();
-      
       setSuccess('Tokens burned successfully!');
       setBurnAmount('');
-      
       await loadTokenData();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err.message || 'Burn failed');
+      setError(err.shortMessage || err.message || 'Burn failed');
     } finally {
       setLoading(false);
     }
   };
-
-  // Batch transfer
-  const [batchRecipients, setBatchRecipients] = useState('');
-  const [batchAmounts, setBatchAmounts] = useState('');
 
   const handleBatchTransfer = async (e) => {
     e.preventDefault();
@@ -244,25 +253,27 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
     setSuccess('');
 
     try {
-      const recipients = batchRecipients.split(',').map(addr => addr.trim());
-      const amounts = batchAmounts.split(',').map(amt => ethers.parseEther(amt.trim()));
+      const recipients = batchRecipients.split(',').map((addr) => addr.trim()).filter(Boolean);
+      const rawAmounts = batchAmounts.split(',').map((amount) => amount.trim()).filter(Boolean);
 
-      if (recipients.length !== amounts.length) {
-        throw new Error('Number of recipients must match number of amounts');
+      if (recipients.length === 0 || recipients.length !== rawAmounts.length) {
+        throw new Error('Recipients and amounts must contain the same non-zero number of entries');
+      }
+      if (!recipients.every((address) => ethers.isAddress(address))) {
+        throw new Error('Batch contains an invalid recipient address');
       }
 
+      const amounts = rawAmounts.map((amount) => parsePositiveAmount(amount, 'Batch amount'));
       const tx = await contract.batchTransfer(recipients, amounts);
       setSuccess('Batch transfer submitted...');
       await tx.wait();
-      
       setSuccess(`Batch transfer to ${recipients.length} recipients successful!`);
       setBatchRecipients('');
       setBatchAmounts('');
-      
       await loadTokenData();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err.message || 'Batch transfer failed');
+      setError(err.shortMessage || err.message || 'Batch transfer failed');
     } finally {
       setLoading(false);
     }
@@ -272,14 +283,10 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
     <div style={styles.container}>
       <div style={styles.card}>
         <h2 style={styles.title}>🪙 CTG One Token</h2>
-        
-        {/* Connection Status */}
+        <p style={styles.networkBadge}>{network.name} · Chain {network.chainId} · Gas {network.nativeCurrency}</p>
+
         {!account ? (
-          <button 
-            onClick={connectWallet} 
-            disabled={loading}
-            style={styles.connectButton}
-          >
+          <button onClick={connectWallet} disabled={loading} style={styles.connectButton}>
             {loading ? 'Connecting...' : '🔗 Connect Wallet'}
           </button>
         ) : (
@@ -289,7 +296,6 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
           </div>
         )}
 
-        {/* Balance Display */}
         {account && (
           <>
             <div style={styles.balanceCard}>
@@ -303,109 +309,42 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
               </div>
             </div>
 
-            {/* Fee Info */}
             {feeInfo.enabled && (
-              <div style={styles.feeInfo}>
-                ⚠️ Transfer Fee Active: {feeInfo.percentage}%
-              </div>
+              <div style={styles.feeInfo}>⚠️ Transfer Fee Active: {feeInfo.percentage}%</div>
             )}
 
-            {/* Vesting Info */}
-            {vestingInfo && vestingInfo.releasable > 0 && (
+            {vestingInfo && Number(vestingInfo.releasable) > 0 && (
               <div style={styles.vestingCard}>
                 <h3 style={styles.subtitle}>🔓 Vested Tokens Available</h3>
                 <p style={styles.vestingAmount}>{parseFloat(vestingInfo.releasable).toLocaleString()} CTG</p>
-                <button 
-                  onClick={handleReleaseVested}
-                  disabled={loading}
-                  style={styles.releaseButton}
-                >
+                <button onClick={handleReleaseVested} disabled={loading} style={styles.releaseButton}>
                   Release Tokens
                 </button>
               </div>
             )}
 
-            {/* Transfer Form */}
             <form onSubmit={handleTransfer} style={styles.form}>
               <h3 style={styles.subtitle}>📤 Transfer Tokens</h3>
-              <input
-                type="text"
-                placeholder="Recipient address"
-                value={transferTo}
-                onChange={(e) => setTransferTo(e.target.value)}
-                style={styles.input}
-                required
-              />
-              <input
-                type="number"
-                placeholder="Amount"
-                value={transferAmount}
-                onChange={(e) => setTransferAmount(e.target.value)}
-                style={styles.input}
-                step="0.000001"
-                min="0"
-                required
-              />
-              <button 
-                type="submit" 
-                disabled={loading}
-                style={styles.button}
-              >
-                {loading ? 'Processing...' : 'Transfer'}
-              </button>
+              <input type="text" placeholder="Recipient address" value={transferTo} onChange={(e) => setTransferTo(e.target.value)} style={styles.input} required />
+              <input type="number" placeholder="Amount" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} style={styles.input} step="0.000001" min="0.000001" required />
+              <button type="submit" disabled={loading} style={styles.button}>{loading ? 'Processing...' : 'Transfer'}</button>
             </form>
 
-            {/* Batch Transfer Form */}
             <form onSubmit={handleBatchTransfer} style={styles.form}>
               <h3 style={styles.subtitle}>📦 Batch Transfer</h3>
-              <input
-                type="text"
-                placeholder="Recipients (comma-separated)"
-                value={batchRecipients}
-                onChange={(e) => setBatchRecipients(e.target.value)}
-                style={styles.input}
-              />
-              <input
-                type="text"
-                placeholder="Amounts (comma-separated)"
-                value={batchAmounts}
-                onChange={(e) => setBatchAmounts(e.target.value)}
-                style={styles.input}
-              />
-              <button 
-                type="submit" 
-                disabled={loading}
-                style={styles.button}
-              >
-                Batch Transfer
-              </button>
+              <input type="text" placeholder="Recipients (comma-separated)" value={batchRecipients} onChange={(e) => setBatchRecipients(e.target.value)} style={styles.input} required />
+              <input type="text" placeholder="Amounts (comma-separated)" value={batchAmounts} onChange={(e) => setBatchAmounts(e.target.value)} style={styles.input} required />
+              <button type="submit" disabled={loading} style={styles.button}>Batch Transfer</button>
             </form>
 
-            {/* Burn Form */}
             <form onSubmit={handleBurn} style={styles.form}>
               <h3 style={styles.subtitle}>🔥 Burn Tokens</h3>
-              <input
-                type="number"
-                placeholder="Amount to burn"
-                value={burnAmount}
-                onChange={(e) => setBurnAmount(e.target.value)}
-                style={styles.input}
-                step="0.000001"
-                min="0"
-                required
-              />
-              <button 
-                type="submit" 
-                disabled={loading}
-                style={{...styles.button, ...styles.burnButton}}
-              >
-                Burn
-              </button>
+              <input type="number" placeholder="Amount to burn" value={burnAmount} onChange={(e) => setBurnAmount(e.target.value)} style={styles.input} step="0.000001" min="0.000001" required />
+              <button type="submit" disabled={loading} style={{ ...styles.button, ...styles.burnButton }}>Burn</button>
             </form>
           </>
         )}
 
-        {/* Messages */}
         {error && <div style={styles.error}>{error}</div>}
         {success && <div style={styles.success}>{success}</div>}
       </div>
@@ -413,7 +352,6 @@ const CTGTokenWidget = ({ contractAddress, chainId = 80002 }) => {
   );
 };
 
-// Styles
 const styles = {
   container: {
     maxWidth: '600px',
@@ -430,9 +368,15 @@ const styles = {
   },
   title: {
     fontSize: '32px',
-    marginBottom: '20px',
+    marginBottom: '8px',
     textAlign: 'center',
     fontWeight: 'bold'
+  },
+  networkBadge: {
+    textAlign: 'center',
+    margin: '0 0 20px',
+    fontSize: '13px',
+    opacity: 0.9
   },
   subtitle: {
     fontSize: '18px',
@@ -449,7 +393,7 @@ const styles = {
     background: 'white',
     color: '#667eea',
     cursor: 'pointer',
-    transition: 'transform 0.2s',
+    transition: 'transform 0.2s'
   },
   accountInfo: {
     background: 'rgba(255,255,255,0.1)',
