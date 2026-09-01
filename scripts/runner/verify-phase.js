@@ -19,7 +19,10 @@ const phaseCommands = {
   hardhat3: [
     ["Hardhat 3 static preflight", "npm", ["run", "hardhat3:preflight"], root],
     ["Install Hardhat 3 compatibility dependencies", "npm", ["install"], path.join(root, "toolchains/hardhat3")],
-    ["Hardhat 3 build and UUPS smoke suite", "npm", ["run", "check"], path.join(root, "toolchains/hardhat3")],
+    ["Hardhat 3 build and UUPS parity suites", "npm", ["run", "check"], path.join(root, "toolchains/hardhat3")],
+  ],
+  parity: [
+    ["Compare Hardhat 2 and Hardhat 3 storage layouts", "npm", ["run", "hardhat3:storage-parity"], root],
   ],
 };
 
@@ -44,6 +47,15 @@ function readRequest() {
     if (!Object.prototype.hasOwnProperty.call(phaseCommands, phase)) {
       fail(`unsupported phase '${phase}'`);
     }
+  }
+
+  if (request.phases.includes("parity")) {
+    if (!request.phases.includes("root") || !request.phases.includes("hardhat3")) {
+      fail("parity requires both root and hardhat3 phases in the same request");
+    }
+  }
+  if ((request.foundry === true || request.slither === true) && !request.phases.includes("root")) {
+    fail("Foundry/Slither assurance requires the root phase");
   }
   return request;
 }
