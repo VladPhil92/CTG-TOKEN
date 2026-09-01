@@ -1,0 +1,7 @@
+{
+  "id": "hardhat3-runtime-parity-001",
+  "phases": ["root", "hardhat3", "parity"],
+  "foundry": false,
+  "slither": false,
+  "purpose": "Compile and test the canonical Hardhat 2 baseline, execute the Hardhat 3 behavioral and remediation UUPS suites, then compare semantic storage layouts across toolchains."
+}
