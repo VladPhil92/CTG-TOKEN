@@ -1,9 +1,9 @@
 {
   "name": "@ctg/hardhat3-compatibility",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Isolated Hardhat 3 compatibility lane for CTG-TOKEN. Production UUPS workflows remain on the canonical root toolchain until parity is proven.",
+  "description": "Hardhat 3 compatibility and operational lane for CTG-TOKEN with read-only Polygon and opt-in Amoy signing.",
   "engines": {
     "node": ">=22.10.0 <25"
   },
@@ -11,7 +11,12 @@
     "sync": "node scripts/sync-contracts.mjs",
     "build": "npm run sync && hardhat build",
     "test": "npm run sync && hardhat test",
-    "check": "npm run build && npm run test"
+    "check": "npm run build && npm run test",
+    "operational:preflight": "node scripts/assert-operational-safety.mjs",
+    "operational:build": "npm run sync && npm run operational:preflight && hardhat --config hardhat.operational.config.js build",
+    "provenance:polygon": "npm run operational:build && hardhat --config hardhat.operational.config.js run scripts/verify-mainnet-provenance.mjs",
+    "deploy:amoy": "npm run operational:build && hardhat --config hardhat.operational.config.js run scripts/deploy-amoy-v3.mjs",
+    "prepare:token-remediation": "node scripts/prepare-token-remediation-upgrade.mjs"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ethers": "4.0.15",
