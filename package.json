@@ -59,6 +59,8 @@
     "hardhat3:build": "npm run hardhat3:preflight && npm --prefix toolchains/hardhat3 run build",
     "hardhat3:test": "npm run hardhat3:preflight && npm --prefix toolchains/hardhat3 run test",
     "hardhat3:check": "npm run hardhat3:preflight && npm --prefix toolchains/hardhat3 run check",
+    "hardhat3:storage-parity": "node scripts/tooling/compare-storage-layouts.js",
+    "hardhat3:runtime-parity": "npm run compile && npm run hardhat3:check && npm run hardhat3:storage-parity",
     "audit:deps": "npm audit --omit=dev",
     "audit:deps:all": "npm audit"
   },
