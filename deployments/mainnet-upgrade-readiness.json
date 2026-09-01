@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "network": "polygon",
+  "chainId": 137,
+  "policy": "No Rewards or Staking UUPS candidate may be prepared until verified-source evidence is captured and validated against deployments/polygon-mainnet.json.",
+  "targets": {
+    "CTGRewards": {
+      "finding": "H6",
+      "phase": "verified-source-baseline",
+      "evidencePath": "evidence/mainnet-provenance/ctgrewards.verified-source.json",
+      "requiredEvidence": [
+        "canonical proxy match",
+        "canonical implementation match",
+        "verified source bundle",
+        "compiler metadata",
+        "source fingerprint",
+        "ABI fingerprint"
+      ],
+      "upgradeCandidateStatus": "blocked-until-evidence"
+    },
+    "CTGStaking": {
+      "finding": "H7",
+      "phase": "verified-source-baseline",
+      "evidencePath": "evidence/mainnet-provenance/ctgstaking.verified-source.json",
+      "requiredEvidence": [
+        "canonical proxy match",
+        "canonical implementation match",
+        "verified source bundle",
+        "compiler metadata",
+        "source fingerprint",
+        "ABI fingerprint"
+      ],
+      "upgradeCandidateStatus": "blocked-until-evidence"
+    }
+  }
+}
