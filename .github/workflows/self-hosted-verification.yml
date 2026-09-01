@@ -45,7 +45,7 @@ jobs:
           node - <<'NODE'
           const fs = require('fs');
           const request = JSON.parse(fs.readFileSync('.ctg/verification-request.json', 'utf8'));
-          const allowed = new Set(['root', 'hardhat3']);
+          const allowed = new Set(['root', 'hardhat3', 'parity']);
           if (!Array.isArray(request.phases) || request.phases.length === 0) {
             throw new Error('verification-request.json must contain phases');
           }
@@ -53,11 +53,17 @@ jobs:
             if (!allowed.has(phase)) throw new Error(`Unsupported verification phase: ${phase}`);
           }
           const hasRoot = request.phases.includes('root');
+          const hasHardhat3 = request.phases.includes('hardhat3');
+          const hasParity = request.phases.includes('parity');
+          if (hasParity && (!hasRoot || !hasHardhat3)) {
+            throw new Error('parity requires root and hardhat3 phases in the same request');
+          }
           if ((request.foundry === true || request.slither === true) && !hasRoot) {
             throw new Error('Foundry/Slither assurance requires the root phase');
           }
           fs.appendFileSync(process.env.GITHUB_OUTPUT, `root=${hasRoot}\n`);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `hardhat3=${request.phases.includes('hardhat3')}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `hardhat3=${hasHardhat3}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `parity=${hasParity}\n`);
           NODE
 
       - name: Verify canonical root toolchain
@@ -84,7 +90,16 @@ jobs:
           AMOY_RPC_URL: ''
         run: node scripts/runner/verify-phase.js --phase hardhat3
 
-      - name: Preserve generated Hardhat 3 lockfile and source manifest
+      - name: Verify cross-toolchain storage parity
+        if: steps.plan.outputs.parity == 'true'
+        env:
+          CTG_MAINNET_SIGNING_ENABLED: 'false'
+          PRIVATE_KEY: ''
+          POLYGON_RPC_URL: ''
+          AMOY_RPC_URL: ''
+        run: node scripts/runner/verify-phase.js --phase parity
+
+      - name: Preserve Hardhat 3 runtime evidence
         if: always() && steps.plan.outputs.hardhat3 == 'true'
         uses: actions/upload-artifact@v7
         with:
@@ -92,5 +107,6 @@ jobs:
           path: |
             toolchains/hardhat3/package-lock.json
             toolchains/hardhat3/.source-manifest.json
+            artifacts/toolchain-storage-parity.json
           if-no-files-found: ignore
           retention-days: 1
