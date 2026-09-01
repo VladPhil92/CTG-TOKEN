@@ -1,0 +1,25 @@
+{
+  "name": "@ctg/hardhat3-compatibility",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Hardhat 3 compatibility lane for CTG-TOKEN. Production UUPS workflows remain on the canonical root toolchain until parity is proven.",
+  "engines": {
+    "node": ">=22.10.0 <25"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-contracts.mjs",
+    "build": "npm run sync && hardhat build",
+    "test": "npm run sync && hardhat test",
+    "check": "npm run build && npm run test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "4.0.15",
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "3.0.7",
+    "@openzeppelin/contracts": "5.4.0",
+    "@openzeppelin/contracts-upgradeable": "5.4.0",
+    "@openzeppelin/hardhat-upgrades": "4.1.0",
+    "ethers": "6.17.0",
+    "hardhat": "3.15.0"
+  }
+}
