@@ -2,6 +2,12 @@ import hardhatToolboxMochaEthers from "@nomicfoundation/hardhat-toolbox-mocha-et
 import hardhatUpgrades from "@openzeppelin/hardhat-upgrades";
 import { defineConfig } from "hardhat/config";
 
+const STORAGE_LAYOUT_OUTPUT = {
+  "*": {
+    "*": ["abi", "evm.bytecode", "evm.deployedBytecode", "storageLayout"],
+  },
+};
+
 // This config is intentionally simulation-only. It must never contain Polygon
 // RPC endpoints, private keys, relayers, or a mainnet signer. The purpose of
 // this lane is to prove Hardhat 3 + OpenZeppelin Upgrades compatibility against
@@ -19,6 +25,7 @@ export default defineConfig({
             runs: 200,
           },
           viaIR: true,
+          outputSelection: STORAGE_LAYOUT_OUTPUT,
         },
       },
       canonical: {
@@ -29,6 +36,7 @@ export default defineConfig({
             runs: 200,
           },
           viaIR: true,
+          outputSelection: STORAGE_LAYOUT_OUTPUT,
         },
       },
     },
