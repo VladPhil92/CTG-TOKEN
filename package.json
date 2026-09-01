@@ -12,7 +12,6 @@
     "test:gas": "REPORT_GAS=true hardhat test",
     "deploy:amoy": "hardhat run scripts/deploy.js --network amoy",
     "deploy:amoy:v3": "hardhat run scripts/deploy-v3.js --network amoy",
-    "deploy:mumbai": "hardhat run scripts/deploy.js --network mumbai",
     "deploy:polygon": "node -e \"throw new Error('Direct Polygon deployment is disabled: CTG already has a canonical mainnet proxy. Use the governed upgrade procedure instead.')\"",
     "deploy:localhost": "hardhat run scripts/deploy.js --network localhost",
     "interact:v3": "hardhat run scripts/interact-v3.js --network amoy",
@@ -50,6 +49,9 @@
     "mainnet:provenance": "hardhat run scripts/audit/verify-mainnet-provenance.js --network polygon",
     "mainnet:capture-source-baseline": "node scripts/audit/capture-mainnet-source-baseline.js",
     "governance:assert-ecosystem-ready": "node scripts/governance/assert-ecosystem-upgrade-readiness.js",
+    "network:doctor": "node scripts/network/doctor.js",
+    "network:polygon": "node scripts/network/doctor.js --network polygon",
+    "network:amoy": "node scripts/network/doctor.js --network amoy",
     "audit:deps": "npm audit --omit=dev",
     "audit:deps:all": "npm audit"
   },
