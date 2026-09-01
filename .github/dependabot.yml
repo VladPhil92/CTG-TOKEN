@@ -1,5 +1,9 @@
 version: 2
 updates:
+  # Version-update PRs are intentionally disabled. Dependency modernization is
+  # performed as an explicit engineering phase so that storage/layout and
+  # blockchain-toolchain compatibility can be reviewed together. Dependabot
+  # security updates remain available independently through GitHub security.
   - package-ecosystem: npm
     directory: "/"
     schedule:
@@ -7,86 +11,7 @@ updates:
       day: monday
       time: "09:00"
       timezone: "America/Bogota"
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-    groups:
-      # The production build currently uses the Hardhat 2 plugin ecosystem.
-      # Hardhat 3 is an ESM/toolchain migration and must not be treated as a
-      # routine dependency bump.
-      hardhat-toolchain:
-        patterns:
-          - "hardhat*"
-          - "@nomicfoundation/*"
-          - "@openzeppelin/hardhat-upgrades"
-          - "solidity-coverage"
-          - "solhint"
-        update-types:
-          - "minor"
-          - "patch"
-
-      # OpenZeppelin base contracts are part of the storage/runtime surface of
-      # live UUPS proxies. Only patch updates are eligible for routine grouping;
-      # minor/major migrations require explicit storage-layout validation.
-      openzeppelin:
-        patterns:
-          - "@openzeppelin/contracts"
-          - "@openzeppelin/contracts-upgradeable"
-        update-types:
-          - "patch"
-
-      # ESLint 9/10, Husky 9 and TypeScript 6/7 are configuration/runtime
-      # migrations. Keep automated maintenance inside the supported majors.
-      developer-tooling:
-        dependency-type: development
-        patterns:
-          - "eslint"
-          - "typescript"
-          - "ts-node"
-          - "typechain"
-          - "@typechain/*"
-          - "husky"
-        update-types:
-          - "minor"
-          - "patch"
-
-    ignore:
-      - dependency-name: "hardhat"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@nomicfoundation/hardhat-chai-matchers"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@nomicfoundation/hardhat-ethers"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@nomicfoundation/hardhat-network-helpers"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@nomicfoundation/hardhat-toolbox"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@nomicfoundation/hardhat-verify"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@openzeppelin/hardhat-upgrades"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "hardhat-gas-reporter"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@typechain/hardhat"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "chai"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@types/chai"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "husky"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@openzeppelin/contracts"
-        update-types:
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
-      - dependency-name: "@openzeppelin/contracts-upgradeable"
-        update-types:
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
+    open-pull-requests-limit: 0
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -95,7 +20,4 @@ updates:
       day: monday
       time: "09:30"
       timezone: "America/Bogota"
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-      - github-actions
+    open-pull-requests-limit: 0
