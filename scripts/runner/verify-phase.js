@@ -28,6 +28,11 @@ function fail(message) {
   process.exit(1);
 }
 
+function argValue(flag) {
+  const index = process.argv.indexOf(flag);
+  return index >= 0 ? process.argv[index + 1] : null;
+}
+
 function readRequest() {
   if (!fs.existsSync(requestPath)) fail(`missing request file ${requestPath}`);
   const request = JSON.parse(fs.readFileSync(requestPath, "utf8"));
@@ -43,17 +48,28 @@ function readRequest() {
   return request;
 }
 
+function safeEnvironment() {
+  return {
+    ...process.env,
+    CTG_MAINNET_SIGNING_ENABLED: "false",
+    PRIVATE_KEY: "",
+    MNEMONIC: "",
+    POLYGON_RPC_URL: "",
+    AMOY_RPC_URL: "",
+    POLYGONSCAN_API_KEY: "",
+    ETHERSCAN_API_KEY: "",
+    DEFENDER_API_KEY: "",
+    DEFENDER_API_SECRET: "",
+  };
+}
+
 function run(label, command, args, cwd) {
   console.log(`\n==> ${label}`);
   const result = spawnSync(command, args, {
     cwd,
     stdio: "inherit",
     shell: process.platform === "win32",
-    env: {
-      ...process.env,
-      CTG_MAINNET_SIGNING_ENABLED: "false",
-      PRIVATE_KEY: "",
-    },
+    env: safeEnvironment(),
   });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${label} failed with exit code ${result.status}`);
@@ -63,6 +79,7 @@ function hasCommand(command, args = ["--version"]) {
   const result = spawnSync(command, args, {
     stdio: "ignore",
     shell: process.platform === "win32",
+    env: safeEnvironment(),
   });
   return result.status === 0;
 }
@@ -81,17 +98,25 @@ function runOptionalAssurance(request) {
 
 function main() {
   const request = readRequest();
-  console.log(`CTG verification request: ${request.id || "unnamed"}`);
-  console.log(`Phases: ${request.phases.join(", ")}`);
-  console.log("Mainnet signing is forcibly disabled by the runner.");
+  const forcedPhase = argValue("--phase");
+  const runOptional = process.argv.includes("--optional");
 
-  for (const phase of request.phases) {
+  if (forcedPhase && !request.phases.includes(forcedPhase)) {
+    fail(`phase '${forcedPhase}' was not authorized by the request`);
+  }
+
+  const phases = forcedPhase ? [forcedPhase] : request.phases;
+  console.log(`CTG verification request: ${request.id || "unnamed"}`);
+  console.log(`Phases: ${phases.join(", ")}`);
+  console.log("Mainnet signing, chain RPC credentials and explorer secrets are forcibly disabled.");
+
+  for (const phase of phases) {
     for (const [label, command, args, cwd] of phaseCommands[phase]) {
       run(label, command, args, cwd);
     }
   }
 
-  runOptionalAssurance(request);
+  if (runOptional || !forcedPhase) runOptionalAssurance(request);
   console.log("\nCTG self-hosted verification passed.");
 }
 
