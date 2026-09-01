@@ -36,6 +36,8 @@ const expectedDependencies = {
   "@openzeppelin/contracts": "5.4.0",
   "@openzeppelin/contracts-upgradeable": "5.4.0",
   ethers: "6.17.0",
+  chai: "6.2.2",
+  mocha: "11.8.0",
 };
 
 assert(lanePackage.type === "module", "Hardhat 3 lane must be ESM.", failures);
