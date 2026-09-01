@@ -5,6 +5,7 @@ const { spawnSync } = require("child_process");
 const steps = [
   ["Production dependency audit", "npm", ["audit", "--omit=dev", "--audit-level=high"]],
   ["JavaScript and Solidity lint", "npm", ["run", "lint"]],
+  ["Hardhat 3 migration preflight", "npm", ["run", "hardhat3:preflight"]],
   ["Contract compilation", "npm", ["run", "compile"]],
   ["Hardhat test suite", "npm", ["test"]],
   ["Token upgrade safety", "npm", ["run", "validate:token-remediation"]],
