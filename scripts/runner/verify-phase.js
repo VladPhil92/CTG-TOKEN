@@ -18,11 +18,20 @@ const phaseCommands = {
   ],
   hardhat3: [
     ["Hardhat 3 static preflight", "npm", ["run", "hardhat3:preflight"], root],
-    ["Install Hardhat 3 compatibility dependencies", "npm", ["install"], path.join(root, "toolchains/hardhat3")],
+    ["Install Hardhat 3 dependencies", "npm", ["install"], path.join(root, "toolchains/hardhat3")],
     ["Hardhat 3 build and UUPS parity suites", "npm", ["run", "check"], path.join(root, "toolchains/hardhat3")],
   ],
   parity: [
     ["Compare Hardhat 2 and Hardhat 3 storage layouts", "npm", ["run", "hardhat3:storage-parity"], root],
+  ],
+  operational: [
+    ["Hardhat 3 operational safety gate", "npm", ["run", "hardhat3:operational-preflight"], root],
+    [
+      "Hardhat 3 Polygon provenance (read-only)",
+      "npm",
+      ["--prefix", "toolchains/hardhat3", "run", "provenance:polygon", "--", "--out", "mainnet-provenance-hh3.json"],
+      root,
+    ],
   ],
 };
 
@@ -54,6 +63,11 @@ function readRequest() {
       fail("parity requires both root and hardhat3 phases in the same request");
     }
   }
+  if (request.phases.includes("operational")) {
+    if (!request.phases.includes("hardhat3") || !request.phases.includes("parity")) {
+      fail("operational requires hardhat3 and parity phases in the same request");
+    }
+  }
   if ((request.foundry === true || request.slither === true) && !request.phases.includes("root")) {
     fail("Foundry/Slither assurance requires the root phase");
   }
@@ -64,6 +78,8 @@ function safeEnvironment() {
   return {
     ...process.env,
     CTG_MAINNET_SIGNING_ENABLED: "false",
+    CTG_AMOY_SIGNING_ENABLED: "false",
+    CTG_ALLOW_TESTNET_DEPLOY: "false",
     PRIVATE_KEY: "",
     MNEMONIC: "",
     POLYGON_RPC_URL: "",
@@ -101,7 +117,6 @@ function runOptionalAssurance(request) {
     if (!hasCommand("forge")) fail("Foundry requested but forge is not installed on the runner");
     run("Foundry property suite", "forge", ["test", "--fuzz-runs", "256"], root);
   }
-
   if (request.slither === true) {
     if (!hasCommand("slither", ["--version"])) fail("Slither requested but slither is not installed on the runner");
     run("Slither static analysis", "slither", [".", "--config-file", "slither.config.json"], root);
@@ -120,7 +135,7 @@ function main() {
   const phases = forcedPhase ? [forcedPhase] : request.phases;
   console.log(`CTG verification request: ${request.id || "unnamed"}`);
   console.log(`Phases: ${phases.join(", ")}`);
-  console.log("Mainnet signing, chain RPC credentials and explorer secrets are forcibly disabled.");
+  console.log("Mainnet signing, testnet signing, RPC credentials and explorer secrets are forcibly disabled.");
 
   for (const phase of phases) {
     for (const [label, command, args, cwd] of phaseCommands[phase]) {
