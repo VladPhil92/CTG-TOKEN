@@ -33,6 +33,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Bootstrap Node 20 for plan and canonical lane
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
       - name: Read verification plan
         id: plan
         shell: bash
@@ -47,17 +52,13 @@ jobs:
           for (const phase of request.phases) {
             if (!allowed.has(phase)) throw new Error(`Unsupported verification phase: ${phase}`);
           }
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `root=${request.phases.includes('root')}\n`);
+          const hasRoot = request.phases.includes('root');
+          if ((request.foundry === true || request.slither === true) && !hasRoot) {
+            throw new Error('Foundry/Slither assurance requires the root phase');
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `root=${hasRoot}\n`);
           fs.appendFileSync(process.env.GITHUB_OUTPUT, `hardhat3=${request.phases.includes('hardhat3')}\n`);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `foundry=${request.foundry === true}\n`);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `slither=${request.slither === true}\n`);
           NODE
-
-      - name: Use Node 20 for canonical Hardhat 2 baseline
-        if: steps.plan.outputs.root == 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version: '20'
 
       - name: Verify canonical root toolchain
         if: steps.plan.outputs.root == 'true'
