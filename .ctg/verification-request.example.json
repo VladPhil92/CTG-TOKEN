@@ -1,0 +1,6 @@
+{
+  "id": "hardhat3-runtime-parity-001",
+  "phases": ["root", "hardhat3"],
+  "foundry": true,
+  "slither": false
+}
