@@ -53,6 +53,7 @@
     "network:polygon": "node scripts/network/doctor.js --network polygon",
     "network:amoy": "node scripts/network/doctor.js --network amoy",
     "assurance:local": "node scripts/tooling/local-assurance.js",
+    "runner:verify": "node scripts/runner/verify-phase.js",
     "hardhat3:preflight": "node scripts/tooling/hardhat3-readiness.js",
     "hardhat3:install": "npm --prefix toolchains/hardhat3 install",
     "hardhat3:build": "npm run hardhat3:preflight && npm --prefix toolchains/hardhat3 run build",
