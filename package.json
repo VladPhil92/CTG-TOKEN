@@ -88,8 +88,6 @@
   "dependencies": {
     "@openzeppelin/contracts": "^5.0.0",
     "@openzeppelin/contracts-upgradeable": "^5.0.0",
-    "dotenv": "^17.4.2",
-    "playwright": "^1.56.1"
     "dotenv": "^16.3.1",
     "playwright": "^1.62.1"
   }
