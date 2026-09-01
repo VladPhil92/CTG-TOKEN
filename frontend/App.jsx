@@ -2,35 +2,38 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import CTGTokenWidget from './CTGTokenWidget';
 
-// Configuration
+// Production-first network configuration. Amoy remains available as a
+// documented testnet reference, but the dashboard must default to the
+// canonical Polygon proxy recorded in deployments/polygon-mainnet.json.
 const CONFIG = {
-  // Polygon Amoy Testnet
   TESTNET: {
+    name: 'Polygon Amoy',
     contractAddress: '0x8329BBC3C6bD08f7dcb6F2ee257D02658838a3fB',
     chainId: 80002,
-    rpcUrl: 'https://rpc-amoy.polygon.technology'
+    rpcUrl: 'https://rpc-amoy.polygon.technology',
+    explorerBaseUrl: 'https://amoy.polygonscan.com'
   },
-  // Polygon Mainnet (update after mainnet deployment)
   MAINNET: {
-    contractAddress: '0x...', // Update with mainnet address
+    name: 'Polygon',
+    contractAddress: '0xe4200d6beD0DB8E720Cbb840c572182676515132',
     chainId: 137,
-    rpcUrl: 'https://polygon-rpc.com'
+    rpcUrl: 'https://polygon-rpc.com',
+    explorerBaseUrl: 'https://polygonscan.com'
   }
 };
 
-// Use testnet by default
-const activeConfig = CONFIG.TESTNET;
+const activeConfig = CONFIG.MAINNET;
 
 function App() {
   return (
     <div style={styles.app}>
       <header style={styles.header}>
         <h1 style={styles.headerTitle}>CTG One Token Dashboard</h1>
-        <p style={styles.headerSubtitle}>Cartagena's Digital Economy Token</p>
+        <p style={styles.headerSubtitle}>Cartagena&apos;s Digital Economy Token · {activeConfig.name}</p>
       </header>
 
       <main style={styles.main}>
-        <CTGTokenWidget 
+        <CTGTokenWidget
           contractAddress={activeConfig.contractAddress}
           chainId={activeConfig.chainId}
         />
@@ -38,42 +41,37 @@ function App() {
         <div style={styles.info}>
           <h2 style={styles.infoTitle}>About CTG One</h2>
           <div style={styles.features}>
-            <Feature 
+            <Feature
               icon="⚡"
               title="Gas Optimized"
               description="Batch operations and custom errors reduce gas costs"
             />
-            <Feature 
+            <Feature
               icon="🔒"
               title="Secure & Upgradeable"
               description="UUPS proxy pattern with role-based access control"
             />
-            <Feature 
+            <Feature
               icon="💸"
               title="Fee Mechanism"
               description="Configurable transfer fees with whitelist support"
             />
-            <Feature 
+            <Feature
               icon="🐋"
               title="Anti-Whale"
               description="Transaction and wallet limits for fair distribution"
             />
-            <Feature 
+            <Feature
               icon="⏰"
               title="Vesting Schedules"
               description="Linear vesting with cliff periods for team tokens"
             />
-            <Feature 
-              icon="📸"
-              title="Snapshots"
-              description="Historical balance tracking for dividends and voting"
-            />
-            <Feature 
+            <Feature
               icon="📦"
               title="Batch Transfers"
               description="Send to multiple recipients in one transaction"
             />
-            <Feature 
+            <Feature
               icon="🔥"
               title="Burnable"
               description="Deflationary mechanism through token burning"
@@ -84,22 +82,22 @@ function App() {
         <div style={styles.links}>
           <h2 style={styles.infoTitle}>Resources</h2>
           <div style={styles.linkGrid}>
-            <LinkCard 
+            <LinkCard
               title="📄 Smart Contract"
-              description="View on PolygonScan"
-              href={`https://amoy.polygonscan.com/address/${activeConfig.contractAddress}`}
+              description={`View canonical proxy on ${activeConfig.name} PolygonScan`}
+              href={`${activeConfig.explorerBaseUrl}/address/${activeConfig.contractAddress}`}
             />
-            <LinkCard 
+            <LinkCard
               title="📚 Documentation"
               description="Technical docs and guides"
               href="/documentation"
             />
-            <LinkCard 
+            <LinkCard
               title="🔍 Analytics"
               description="Token metrics and charts"
               href="/analytics"
             />
-            <LinkCard 
+            <LinkCard
               title="💬 Community"
               description="Join our Discord"
               href="https://discord.gg/ctg"
@@ -109,10 +107,10 @@ function App() {
       </main>
 
       <footer style={styles.footer}>
-        <p>CTG One Token © 2025 | Built on Polygon</p>
+        <p>CTG One Token © 2026 | Built on Polygon</p>
         <p style={styles.footerLinks}>
-          <a href="/terms" style={styles.link}>Terms</a> • 
-          <a href="/privacy" style={styles.link}>Privacy</a> • 
+          <a href="/terms" style={styles.link}>Terms</a> •
+          <a href="/privacy" style={styles.link}>Privacy</a> •
           <a href="/security" style={styles.link}>Security</a>
         </p>
       </footer>
