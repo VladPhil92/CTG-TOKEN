@@ -24,9 +24,14 @@ function nodeSupportsHardhat3(version) {
 const failures = [];
 const rootPackage = JSON.parse(read("package.json"));
 const lanePackage = JSON.parse(read("toolchains/hardhat3/package.json"));
+const rootConfig = read("hardhat.config.js");
 const config = read("toolchains/hardhat3/hardhat.config.js");
 const syncScript = read("toolchains/hardhat3/scripts/sync-contracts.mjs");
 const smokeTest = read("toolchains/hardhat3/test/CTGOneV3.hh3.smoke.js");
+const parityTest = read("toolchains/hardhat3/test/CTGOneV3.hh3.parity.js");
+const remediationTest = read("toolchains/hardhat3/test/CTGOneV3Remediation.hh3.upgrade.js");
+const storageComparator = read("scripts/tooling/compare-storage-layouts.js");
+const runner = read("scripts/runner/verify-phase.js");
 
 const expectedDependencies = {
   hardhat: "3.15.0",
@@ -62,12 +67,44 @@ assert(!config.includes('type: "http"'), "Hardhat 3 lane must not define an HTTP
 assert(!config.includes("PRIVATE_KEY"), "Hardhat 3 lane must not reference PRIVATE_KEY.", failures);
 assert(!config.includes("POLYGON_RPC_URL"), "Hardhat 3 lane must not reference Polygon RPC configuration.", failures);
 assert(!config.includes("chainId: 137"), "Hardhat 3 lane must not configure Polygon mainnet chainId 137.", failures);
+assert(config.includes('"storageLayout"'), "Hardhat 3 config must emit storageLayout.", failures);
+assert(rootConfig.includes('"storageLayout"'), "Canonical Hardhat 2 config must emit storageLayout.", failures);
 
 assert(syncScript.includes('createHash("sha256")'), "Source mirror must fingerprint Solidity files with SHA-256.", failures);
 assert(syncScript.includes('path.join(repositoryRoot, "contracts")'), "Source mirror must originate from the root contracts directory.", failures);
 assert(smokeTest.includes('hre.network.create("ctgSimulated")'), "Smoke test must create an explicit simulated network connection.", failures);
 assert(smokeTest.includes("upgrades(hre, connection)"), "Smoke test must use the Hardhat 3 OpenZeppelin upgrades factory.", failures);
 assert(!smokeTest.includes("hre.upgrades"), "Legacy implicit hre.upgrades must not appear in the Hardhat 3 lane.", failures);
+
+for (const feature of [
+  "batchTransfer",
+  "toggleFees",
+  "toggleAntiWhale",
+  "toggleBlacklist",
+  "createVestingSchedule",
+]) {
+  assert(parityTest.includes(feature), `Hardhat 3 behavioral parity must cover ${feature}.`, failures);
+}
+assert(remediationTest.includes("validateUpgrade"), "Hardhat 3 remediation suite must call validateUpgrade().", failures);
+assert(remediationTest.includes("upgradeProxy"), "Hardhat 3 remediation suite must execute a simulated upgradeProxy().", failures);
+assert(remediationTest.includes("getImplementationAddress"), "Hardhat 3 remediation suite must assert implementation change.", failures);
+
+assert(storageComparator.includes("CTGOneV3"), "Storage comparator must cover CTGOneV3.", failures);
+assert(storageComparator.includes("CTGOneV3Remediation"), "Storage comparator must cover remediation candidate.", failures);
+assert(storageComparator.includes('createHash("sha256")'), "Storage comparator must fingerprint normalized layouts.", failures);
+assert(runner.includes("parity requires both root and hardhat3 phases"), "Runner must forbid standalone parity certification.", failures);
+
+assert(
+  rootPackage.scripts?.["hardhat3:storage-parity"] === "node scripts/tooling/compare-storage-layouts.js",
+  "Root package must expose the storage parity command.",
+  failures
+);
+assert(
+  rootPackage.scripts?.["hardhat3:runtime-parity"] ===
+    "npm run compile && npm run hardhat3:check && npm run hardhat3:storage-parity",
+  "Root package must expose a full runtime parity command.",
+  failures
+);
 
 assert(
   String(rootPackage.devDependencies?.hardhat || "").startsWith("^2."),
@@ -98,4 +135,5 @@ if (failures.length > 0) {
 
 console.log("Hardhat 3 migration preflight passed.");
 console.log(`Runtime: ${process.version} (${runtimeReady ? "Hardhat 3 compatible" : "upgrade to Node >=22.10.0 to execute lane"})`);
+console.log("Behavioral parity, remediation upgrade coverage and storage-layout comparison gates are present.");
 console.log("Production root remains isolated on the canonical Hardhat 2 / UUPS baseline.");
