@@ -30,6 +30,12 @@ function resolvePolygonRpc(envName, fallback) {
   return rpcUrl;
 }
 
+const STORAGE_LAYOUT_OUTPUT = {
+  "*": {
+    "*": ["abi", "evm.bytecode", "evm.deployedBytecode", "storageLayout"],
+  },
+};
+
 // Polygon mainnet is an existing production environment with a canonical CTG
 // token/proxy. Read-only RPC access is available by default, but a signing key
 // is never loaded for mainnet unless the operator explicitly opts in.
@@ -52,6 +58,7 @@ module.exports = {
             runs: 200,
           },
           viaIR: true,
+          outputSelection: STORAGE_LAYOUT_OUTPUT,
         },
       },
       {
@@ -62,6 +69,7 @@ module.exports = {
             runs: 200,
           },
           viaIR: true,
+          outputSelection: STORAGE_LAYOUT_OUTPUT,
         },
       },
     ],
