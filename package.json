@@ -48,6 +48,8 @@
     "governance:prepare-token-remediation": "node scripts/governance/prepare-token-remediation-upgrade.js",
     "governance:simulate-accounting": "hardhat run scripts/governance/simulate-accounting-upgrade.js --network hardhat",
     "mainnet:provenance": "hardhat run scripts/audit/verify-mainnet-provenance.js --network polygon",
+    "mainnet:capture-source-baseline": "node scripts/audit/capture-mainnet-source-baseline.js",
+    "governance:assert-ecosystem-ready": "node scripts/governance/assert-ecosystem-upgrade-readiness.js",
     "audit:deps": "npm audit --omit=dev",
     "audit:deps:all": "npm audit"
   },
