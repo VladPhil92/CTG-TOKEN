@@ -123,6 +123,42 @@ describe("CTGOneV3 Hardhat 3 behavioral parity", function () {
     ).to.be.revertedWithCustomError(token, "AccountIsBlacklisted");
   });
 
+  it("preserves pause and unpause enforcement", async function () {
+    const { token, pauser, user1, user2 } = await deployToken();
+    const pauserRole = await token.PAUSER_ROLE();
+
+    await token.grantRole(pauserRole, pauser.address);
+    await token.transfer(user1.address, ethers.parseEther("1000"));
+    await token.connect(pauser).pause();
+
+    await expect(
+      token.connect(user1).transfer(user2.address, ethers.parseEther("10"))
+    ).to.be.revertedWithCustomError(token, "EnforcedPause");
+
+    await expect(
+      token.connect(user1).batchTransfer([user2.address], [ethers.parseEther("10")])
+    ).to.be.revertedWithCustomError(token, "EnforcedPause");
+
+    await token.connect(pauser).unpause();
+    await token.connect(user1).transfer(user2.address, ethers.parseEther("10"));
+    expect(await token.balanceOf(user2.address)).to.equal(ethers.parseEther("10"));
+  });
+
+  it("preserves burn and burnFrom supply semantics", async function () {
+    const { token, owner, user1 } = await deployToken();
+    await token.transfer(user1.address, ethers.parseEther("1000"));
+    const supplyBefore = await token.totalSupply();
+
+    await token.connect(user1).burn(ethers.parseEther("100"));
+    expect(await token.balanceOf(user1.address)).to.equal(ethers.parseEther("900"));
+    expect(await token.totalSupply()).to.equal(supplyBefore - ethers.parseEther("100"));
+
+    await token.connect(user1).approve(owner.address, ethers.parseEther("100"));
+    await token.burnFrom(user1.address, ethers.parseEther("100"));
+    expect(await token.balanceOf(user1.address)).to.equal(ethers.parseEther("800"));
+    expect(await token.totalSupply()).to.equal(supplyBefore - ethers.parseEther("200"));
+  });
+
   it("preserves vesting schedule state semantics", async function () {
     const { token, user1 } = await deployToken();
     const amount = ethers.parseEther("5000");
