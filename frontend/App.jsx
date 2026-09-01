@@ -2,22 +2,24 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import CTGTokenWidget from './CTGTokenWidget';
 
-// Production-first network configuration. Amoy remains available as a
-// documented testnet reference, but the dashboard must default to the
-// canonical Polygon proxy recorded in deployments/polygon-mainnet.json.
+// Production-first network configuration. Polygon PoS now uses POL as its gas
+// token. RPC defaults track the current endpoints published in Polygon docs;
+// dedicated providers can replace these at deployment time.
 const CONFIG = {
   TESTNET: {
     name: 'Polygon Amoy',
     contractAddress: '0x8329BBC3C6bD08f7dcb6F2ee257D02658838a3fB',
     chainId: 80002,
-    rpcUrl: 'https://rpc-amoy.polygon.technology',
+    nativeCurrency: 'POL',
+    rpcUrl: 'https://polygon-amoy.drpc.org',
     explorerBaseUrl: 'https://amoy.polygonscan.com'
   },
   MAINNET: {
-    name: 'Polygon',
+    name: 'Polygon PoS',
     contractAddress: '0xe4200d6beD0DB8E720Cbb840c572182676515132',
     chainId: 137,
-    rpcUrl: 'https://polygon-rpc.com',
+    nativeCurrency: 'POL',
+    rpcUrl: 'https://polygon.drpc.org',
     explorerBaseUrl: 'https://polygonscan.com'
   }
 };
@@ -107,7 +109,7 @@ function App() {
       </main>
 
       <footer style={styles.footer}>
-        <p>CTG One Token © 2026 | Built on Polygon</p>
+        <p>CTG One Token © 2026 | Built on Polygon PoS · Gas token {activeConfig.nativeCurrency}</p>
         <p style={styles.footerLinks}>
           <a href="/terms" style={styles.link}>Terms</a> •
           <a href="/privacy" style={styles.link}>Privacy</a> •
