@@ -24,8 +24,8 @@ describe("Production consumer alignment", function () {
   it("keeps the subgraph anchored to the canonical deployment", function () {
     const manifest = read("subgraph/subgraph.yaml");
 
+    expect(manifest).to.include(`address: "${canonicalAddress}"`);
     expect(manifest).to.include("network: matic");
-    expect(manifest).to.include(`address: \"${canonicalAddress}\"`);
     expect(manifest).to.include(`startBlock: ${canonicalBlock}`);
     expect(manifest).to.not.include("network: polygon-amoy");
     expect(manifest).to.not.include("SnapshotCreated");
