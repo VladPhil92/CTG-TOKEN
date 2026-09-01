@@ -1,483 +1,290 @@
 # CTG Token — Polygon Ecosystem
 
-CTG Token is the blockchain layer of the CTG ecosystem, built around an ERC-20 token on Polygon and supporting experimental modules for rewards, bookings, staking, accounting, governance, indexing, and Web3 integrations.
+CTG Token is the blockchain layer of the CTG ecosystem. The canonical CTG One token is live on Polygon PoS and the repository contains the token implementation plus supporting rewards, booking, staking, accounting, governance, indexing, Web3 and security tooling.
 
-> **Production safety notice**
+> **Production safety rule**
 >
-> The production token already exists on Polygon PoS and has holders. Repository code, testnet deployments, experimental contracts, and production state must therefore be treated as separate concerns. **Do not deploy a new token or execute a Mainnet upgrade solely because a newer contract exists in this repository.** Any Mainnet action must first verify the live proxy/implementation, storage layout, privileged roles, deployment history, and upgrade path.
-# CTG One - Tourism Ecosystem on Polygon
+> CTG One already exists on Polygon PoS and has holders. Development work must preserve that asset. Never deploy a replacement token or submit a mainnet upgrade simply because newer source exists in this repository. Every production change must start from the canonical deployment registry and pass provenance, storage-layout, authorization and governance checks.
 
-A comprehensive blockchain solution for the travel and tourism industry
-featuring loyalty rewards, booking management, staking benefits, and
-multi-currency accounting.
+## Canonical production state
 
-## CTG TOKEN — NETWORK STATUS
+Source of truth: [`deployments/polygon-mainnet.json`](./deployments/polygon-mainnet.json).
 
-This section is the entry point for "what's real" in this repository.
-Full detail and provenance for every address below lives in
-[`deployments/`](./deployments/) — treat that directory as the source of
-truth and this table as a summary of it, not the other way around.
-
-### PRODUCTION — Polygon PoS Mainnet (chain ID 137)
-
-| | |
-|---|---|
-| Token | CTG One (CTG) |
-| Canonical address | `0xe4200d6beD0DB8E720Cbb840c572182676515132` |
-| Verified (read-only, on-chain) | name, symbol, decimals (18), totalSupply (15,980,000,000 CTG), paused (false) |
-| **Not yet verified** | which contract in `contracts/` (if any) this corresponds to, deployer, deployment block, admin/owner, upgrade history |
-
-**Important:** the bytecode at this address does not match OpenZeppelin's
-standard proxy bytecode and does not cleanly resolve to any `.sol` file
-currently in this repo. Do not assume `CTGOneV3` or any other local
-contract is "the" production implementation — see
-[`deployments/polygon-mainnet.json`](./deployments/polygon-mainnet.json)
-for exactly what was and wasn't confirmed, and how to confirm the rest.
-This repository is working toward being the reliable technical source for
-this existing asset — it is not the place a new mainnet deployment should
-come from.
-
-### TESTNET — Polygon Amoy (chain ID 80002)
-
----
-
-## Network Status
-
-### Production — Polygon PoS Mainnet
-
-| Property | Value |
+| Property | Canonical value |
 | --- | --- |
 | Network | Polygon PoS |
 | Chain ID | `137` |
-| Token | CTG One |
-| Symbol | `CTG` |
-| Canonical token address | `0xe4200d6beD0DB8E720Cbb840c572182676515132` |
-| Nominal project supply | `15,980,000,000 CTG` |
-| DEX | QuickSwap V2 |
-| Production implementation | **Pending independent on-chain verification** |
-| Proxy / upgrade history | **Pending independent on-chain verification** |
-| Privileged roles | **Pending independent on-chain verification** |
+| Gas token | `POL` |
+| Token | CTG One (`CTG`) |
+| Decimals | `18` |
+| Total supply | `15,980,000,000 CTG` |
+| Canonical proxy | `0xe4200d6beD0DB8E720Cbb840c572182676515132` |
+| Proxy standard | OpenZeppelin `ERC1967Proxy` |
+| Live implementation | `0xa8cf58cc55f8bf24f81c1c45b3c65bac82e1bef2` |
+| Production source | `contracts/CTGOneV3.sol` |
+| Source equivalence | Exact byte-for-byte verified-source match |
+| Deployment block | `82906828` |
+| Deployment date | `2026-02-12T22:01:19Z` |
+| Paused | `false` at last canonical verification |
 
-The address above is the canonical production token address currently used by the project. The repository must not assume that `CTGOne.sol`, `CTGOneV3.sol`, or any other local source file is the exact deployed implementation until the live bytecode and ERC-1967/UUPS state are reconstructed and verified.
+The registry supersedes an older repository conclusion that described the proxy as non-standard. That conclusion resulted from a malformed 63-character transcription of the EIP-1967 implementation slot. The corrected 64-character slot, explorer metadata and independent storage reads all resolve the implementation above; the verified implementation source was then diffed against `contracts/CTGOneV3.sol` with zero differences.
 
-### Testnet — Polygon Amoy
+### Live ecosystem proxies
 
-The repository contains historical and current testnet deployments on Polygon Amoy (`chainId 80002`). These addresses are **not production addresses**.
+The current registry records five OpenZeppelin ERC1967 proxies:
 
-| Contract | Amoy address |
-| --- | --- |
-| CTGOneV3 | `0xDf2d28728f4a9bB32A9edeF5f6b590d2654c3f6f` |
-| CTGRewards | `0x073f528e64CcD4672BfFBAEfa1E2D55793c42474` |
-| CTGBooking | `0x31424E1348d9b3BddBc67a44Ed050D458e0e91d8` |
-| CTGStaking | `0x0F7acadfd28883DE6618Cd2b1585bAF7809ebF75` |
-| CTGAccounting | `0x792cee38F41EA2FC2cff87c2b91FdD9D36122981` |
+| Contract | Proxy | Implementation status |
+| --- | --- | --- |
+| CTGOneV3 | `0xe4200d6beD0DB8E720Cbb840c572182676515132` | exact repo source match |
+| CTGAccounting | `0xfc65eacf3d1226bae2eef82eed3981061f332d1b` | known pre-fix live implementation |
+| CTGRewards | `0x2a44d82c3c6cda9859039498669a803e544f0148` | live source baseline still required before H6 remediation |
+| CTGStaking | `0x53c6549cc822cfbd1dc7e31119f78fce13bd75b8` | implementation differs from repo history; provenance required before H7 |
+| CTGBooking | `0x8a1190f69b2b232881bf94500b6d12023faded4f` | implementation differs from repo history |
 
-Older Amoy/Mumbai addresses may still appear in archived documentation or legacy frontend/subgraph configuration. They must not be treated as canonical without verification.
+Do not infer that the whole live ecosystem equals one historical Git commit. Provenance is contract-specific.
 
-### Experimental / Under Remediation
+## Governance status
 
-The following areas are considered experimental or under security remediation until their current implementations, tests, and deployment status have been validated:
+The canonical TimelockController is:
 
-- `CTGOneV3` upgradeable token features
-- `CTGOneV3Optimized`
-- staking economics and reward reserve accounting
-- rewards/cashback authorization and idempotency
-- booking escrow and split-booking paths
-- accounting/oracle integration
-- governance and timelock deployment scripts
-- frontend network configuration
-- subgraph Mainnet indexing
+`0x716c59fc3243085cb2cb44deb07772f2f9ed336c`
 
-**Experimental code is not evidence of a Mainnet deployment.**
+`DEFAULT_ADMIN_ROLE` has been migrated to the timelock on all five canonical proxies. `UPGRADER_ROLE`, however, remains on the deployer EOA for all five proxies, and the token also retains deployer-held operational roles. The target architecture remains Safe N-of-M → Timelock → protocol roles.
 
----
+Mainnet governance work is therefore treated as a controlled convergence project, not as routine deployment automation.
 
-## Mainnet Change Policy
+## Network model
+
+Development now uses the following network hierarchy:
+
+| Environment | Chain ID | Purpose |
+| --- | ---: | --- |
+| Hardhat / Foundry local | local | deterministic unit, fuzz and invariant testing |
+| Polygon Amoy | `80002` | testnet integration and destructive testing |
+| Polygon PoS | `137` | canonical production network |
+
+Mumbai is retired from active configuration. The repository rejects known deprecated Polygon RPC hosts and uses current Polygon-compatible provider defaults. Mainnet signing is disabled unless the operator deliberately sets `CTG_MAINNET_SIGNING_ENABLED=true` and supplies a key.
+
+Useful read-only diagnostics:
+
+```bash
+npm run network:doctor
+npm run network:polygon
+npm run network:amoy
+npm run mainnet:provenance
+```
+
+`network:*` and `mainnet:provenance` must remain transaction-free.
+
+## Toolchain architecture
+
+### Canonical production lane — Hardhat 2
+
+The root project remains on the validated Hardhat 2 + OpenZeppelin Upgrades 3 generation while live UUPS compatibility is being preserved.
+
+This is intentional. A production-toolchain major migration must not be conflated with a live contract-library or storage-layout migration.
+
+Root commands include:
+
+```bash
+npm ci
+npm run compile
+npm test
+npm run validate:token-remediation
+npm run foundry:test
+npm run assurance:local
+```
+
+`npm run assurance:local` performs the principal repository checks without requiring GitHub Actions.
+
+### Compatibility lane — Hardhat 3
+
+[`toolchains/hardhat3/`](./toolchains/hardhat3/) is an isolated Hardhat 3 migration lane. It is not a production deployment path.
+
+Pinned compatibility stack:
+
+- Hardhat `3.15.0`
+- `@nomicfoundation/hardhat-toolbox-mocha-ethers` `3.0.7`
+- `@nomicfoundation/hardhat-ethers` `4.0.15`
+- OpenZeppelin Hardhat Upgrades `4.1.0`
+- OpenZeppelin Contracts / Contracts Upgradeable `5.4.0`
+- ethers `6.17.0`
+- Node.js `>=22.10.0 <25`
+
+The lane:
+
+- is ESM-based;
+- uses an in-memory EDR simulated network only;
+- contains no Polygon RPC configuration;
+- contains no `PRIVATE_KEY` or mainnet signer;
+- mirrors the root Solidity sources byte-for-byte;
+- fingerprints the source mirror with SHA-256;
+- uses the explicit Hardhat 3 OpenZeppelin API `upgrades(hre, connection)`;
+- deploys only fresh local UUPS proxies in its smoke tests.
+
+Commands:
+
+```bash
+npm run hardhat3:preflight
+npm run hardhat3:install
+npm run hardhat3:build
+npm run hardhat3:test
+npm run hardhat3:check
+```
+
+A root-toolchain cutover is allowed only after runtime parity, storage-layout validation parity, governance-script migration and reproducible installation are proven.
+
+## Actions budget policy
+
+GitHub Actions is no longer the continuous development engine for this private repository.
+
+`.github/workflows/ci-cd.yml`, the governance evidence workflow and mainnet readiness workflow are manually triggered with `workflow_dispatch`. Routine commits and pull requests do not automatically spend Actions budget.
+
+Dependabot version-update PR generation is disabled with `open-pull-requests-limit: 0`. Dependency modernization is handled as an explicit engineering phase so blockchain runtime, plugin and UUPS compatibility can be reviewed together. Security findings remain a separate concern and should be triaged deliberately.
+
+## Mainnet change policy
 
 Mainnet continuity takes priority over feature velocity.
 
-The repository follows these principles:
+1. Preserve the canonical token and existing holders.
+2. Resolve the proxy and current implementation from the canonical registry before any upgrade work.
+3. Verify exact live source or establish an explicit live-source baseline for the target contract.
+4. Compare storage layouts before preparing any UUPS candidate.
+5. Keep mainnet signing disabled in ordinary development tooling.
+6. Never auto-deploy from a push, pull request or dependency update.
+7. Run unit, integration, fuzz/invariant, upgrade-safety and static-analysis checks before governance preparation.
+8. Produce deterministic calldata/evidence before any Safe/Timelock execution.
+9. Keep transaction submission outside automated validation workflows.
 
-1. **Preserve the existing production token and holders.**
-2. **Verify on-chain state before assuming source-code equivalence.**
-3. **Never auto-deploy Mainnet from a push to `main`.**
-4. **Use Pull Requests, tests, security analysis, and human approval for production changes.**
-5. **Treat upgrades as upgrades of a verified existing proxy, never as an implicit `deployProxy()` replacement.**
-6. **Never use invented price, oracle, liquidity, ownership, role, or deployment data.**
-7. **No Mainnet transaction should be executed as part of repository cleanup or documentation work.**
+## Contract status
 
-A future production upgrade must require, at minimum:
+### CTGOneV3
 
-- canonical proxy verification;
-- implementation address verification;
-- deployment and upgrade history reconstruction;
-- storage-layout compatibility checks;
-- privileged-role verification;
-- full unit/integration/security test pass;
-- static analysis;
-- explicit human review;
-- controlled governance procedure.
+`contracts/CTGOneV3.sol` is the verified implementation source for the canonical production token. Any remediation candidate must preserve the verified storage layout and UUPS authorization model.
 
----
+### CTGAccounting
 
-## Architecture
+The live implementation is a known pre-fix build. Repository remediations must not be described as deployed until an explicitly governed upgrade is completed and verified on-chain.
 
-The repository contains the following major components:
+### CTGRewards — H6
+
+The unresolved priority is settlement integrity: cashback/points issuance must become booking-linked and idempotent rather than trusting a repeatable partner-reported amount. A verified live source/storage baseline is a prerequisite for preparing the UUPS candidate.
+
+### CTGStaking — H7
+
+The unresolved priority is economic reserve integrity: principal liabilities and reward reserves must be explicitly segregated so reward payouts cannot consume user principal. Because the live implementation differs from repository history, provenance and storage-layout capture are mandatory before remediation.
+
+### CTGBooking
+
+The live implementation already differs from historical repository code and does not reproduce some previously documented booking defects. Treat its canonical live source as authoritative when evaluating future changes.
+
+## Repository architecture
 
 ```text
 CTG-TOKEN/
-├── contracts/              Solidity contracts
-├── scripts/                Deployment, interaction and upgrade tooling
-├── test/                   Hardhat tests
-├── frontend/               Web3 frontend prototypes/integrations
-├── subgraph/               The Graph indexing configuration
-├── defender/               OpenZeppelin Defender-related tooling
-├── dune-analytics/         Analytics resources
-├── sdk/                    SDK/integration resources
-├── docs/                   Current technical documentation
-├── audit-documentation/    Audit-related material
-└── documentation-archive/  Historical documentation
+├── contracts/                  Solidity protocol contracts
+├── deployments/                canonical network/proxy/provenance registry
+├── scripts/                    audit, governance, deployment and tooling scripts
+├── test/                       Hardhat 2 regression/security tests
+├── test/foundry/               Foundry fuzz/property assurance
+├── toolchains/hardhat3/        isolated Hardhat 3 compatibility lane
+├── frontend/                   Web3 consumer prototype/integration
+├── subgraph/                   The Graph indexing configuration
+├── sdk/                        integration resources
+├── defender/                   Defender-related operational tooling
+├── docs/                       current architecture/security/audit documentation
+└── documentation-archive/      historical material
 ```
 
-Historical documents are useful for provenance but do **not** override the current production registry or live on-chain state.
+Historical documentation is provenance, not production truth. When documentation conflicts with `deployments/polygon-mainnet.json`, the machine-readable deployment registry wins.
 
----
+## Frontend and indexer alignment
 
-## Smart Contracts
+The frontend defaults to Polygon PoS and the canonical token proxy. Wallet connection logic performs an EIP-1193 chain check/switch before constructing a signer. Polygon Amoy remains an explicit testnet reference.
 
-### Token contracts
+The production subgraph targets Polygon using the canonical proxy and deployment start block. Consumer configuration must never invent a separate production token address.
 
-- `CTGOne.sol` — non-upgradeable ERC-20 base implementation.
-- `CTGOneV3.sol` — UUPS-upgradeable token implementation with administrative controls and additional token-management features.
-- `CTGOneV3Optimized.sol` — experimental optimization work; **must not be considered production-ready unless separately remediated and audited**.
+## Local development
 
-### Ecosystem contracts
+Requirements:
 
-- `CTGRewards.sol` — loyalty, points, referrals, and cashback logic.
-- `CTGBooking.sol` — booking and escrow functionality.
-- `CTGStaking.sol` — CTG staking and reward logic.
-- `CTGAccounting.sol` — transaction/accounting integration layer.
-- governance contracts/scripts — role, timelock, and upgrade-management prototypes.
+- Node.js supported by the root Hardhat 2 stack;
+- npm;
+- Git;
+- optional Foundry for property/fuzz assurance;
+- Node.js `>=22.10.0` when executing the isolated Hardhat 3 lane.
 
-These modules are undergoing security hardening. Their presence in the repository does not imply that they are active in Polygon Mainnet.
-
----
-
-## Security Status
-
-A professional repository audit identified areas requiring remediation before this codebase can be treated as a fully hardened production source of truth.
-
-Current priorities include:
-
-- eliminating automatic Mainnet deployment paths;
-- establishing a canonical deployment registry;
-- reconstructing the live Mainnet proxy/implementation relationship;
-- validating UUPS storage compatibility and authorization;
-- quarantining unsafe experimental assembly/storage optimizations;
-- separating staking principal from reward reserves;
-- hardening accounting record authorization and oracle failure behavior;
-- repairing booking self-call/reentrancy paths;
-- making rewards settlement-backed and idempotent;
-- replacing single-EOA "multisig" assumptions with real governance architecture;
-- aligning frontend, scripts, subgraph, documentation, and ABI data with verified deployments.
-
-Until those controls are complete, the appropriate status is:
-
-> **MAINNET HARDENING REQUIRED**
-
-This does **not** mean the existing CTG balances are invalid. It means the repository and auxiliary protocol modules require further hardening before they should control or modify the production asset.
-
----
-
-## Price and Wallet Display
-
-A wallet balance and a fiat valuation are different data sources.
-
-CTG may remain present in a wallet even when a wallet interface does not display a USD value. Fiat display depends on external token metadata, market indexing, recognized price providers, and sufficient market/liquidity data.
-
-Therefore:
-
-- missing fiat valuation must **not** be interpreted as a zero token balance;
-- no contract, frontend, or accounting module may fall back to an invented `$1/CTG` price;
-- DEX spot price from a very small liquidity pool must not be represented as realizable market capitalization;
-- wash trading or artificial price manipulation is not an acceptable indexing strategy.
-
-The target price-discovery path is based on verifiable market infrastructure and metadata rather than a hardcoded wallet price.
-
----
-
-## Local Development
-
-### Requirements
-
-- Node.js compatible with the current Hardhat toolchain
-- npm
-- Git
-
-Optional security/development tooling includes Foundry and Slither.
-
-### Install
+Install the canonical root toolchain:
 
 ```bash
 npm ci
 ```
 
-### Compile
-None of these are the production token. See
-[`deployments/polygon-amoy.json`](./deployments/polygon-amoy.json).
-
-### EXPERIMENTAL — not deployed anywhere
-
-- `contracts/experimental/CTGOneV3Optimized.sol` — gas-optimization
-  prototype, not referenced by any deploy script or test. See
-  `contracts/experimental/README.md`.
-
-## CI/CD safety
-
-There is **no automatic mainnet (or testnet) deployment in this
-repository's CI.** `.github/workflows/ci-cd.yml` runs lint/compile/test/
-coverage/Slither only. `.github/workflows/mainnet-release.yml` is
-`workflow_dispatch`-only and runs compile/test/Slither as a readiness
-check — it does not call any deploy or upgrade script. Any real mainnet
-action is a separate, manual, human-approved procedure. See
-`docs/audit/` for the full remediation record.
-
-## Key Features (ecosystem contracts, testnet)
-
-### Loyalty Rewards
-- 5 membership tiers (Bronze → Diamond)
-- 1-3% cashback rates
-- Points system & referral bonuses
-
-### Booking Management
-- Secure escrow system
-- 4 refund policies (Strict → Super Flexible)
-- 2.5% platform commission
-
-### Staking System
-- 7 pool types (Standard → Partnership)
-- 5-15% APY with travel benefits
-- Lounge access, upgrades, priority check-in
-
-### Accounting
-- 15 currency pairs (fiat + crypto)
-- Automatic transaction tracking
-- Tax reporting & FIFO cost basis
-
-Claims above describe designed/implemented functionality in this repo's
-contracts, tested on Polygon Amoy — they are not claims about the
-production mainnet token pending the verification described above.
-
-## Quick Start
-
-```bash
-# Install dependencies
-npm ci
+Compile and test:
 
 ```bash
 npm run compile
-```
-
-### Run tests
-
-```bash
 npm test
 ```
 
-### Coverage
+Run the direct/local assurance suite:
 
 ```bash
-npm run test:coverage
+npm run assurance:local
 ```
 
-### Foundry tests
-
-```bash
-npm run foundry:test
-```
-
-### Lint
-
-```bash
-npm run lint
-```
-
----
-
-## Testnet Deployment
-
-Polygon Amoy is the intended environment for development deployment and destructive testing.
+Testnet deployment is deliberately explicit:
 
 ```bash
 npm run deploy:amoy
-```
-
-or, for the V3 testnet flow:
-
-```bash
+# or
 npm run deploy:amoy:v3
 ```
 
-Before using any deployment script, inspect its target network and behavior.
+Direct Polygon deployment through the root npm script is intentionally disabled. Production changes must use the governed upgrade procedure for the existing canonical proxy.
 
-### Mainnet warning
+## Secrets
 
-The repository currently contains legacy Mainnet-related npm/scripts such as `deploy:polygon` and upgrade tooling. **Do not run them until the remediation work explicitly validates and replaces the Mainnet release procedure.**
+Never commit:
 
-Production deployment/upgrades must not be performed as part of routine development.
-
----
-
-## Configuration and Secrets
-
-Secrets must be supplied through environment variables or an approved secret manager and must never be committed.
-
-Examples include:
-
-- private keys;
-- mnemonics;
+- private keys or mnemonics;
 - RPC credentials;
 - explorer API keys;
-- GitHub credentials;
-- governance/signing secrets.
+- Safe/Defender signing credentials;
+- GitHub tokens;
+- governance secrets.
 
-Use `.env.example` only for variable names and safe placeholders.
+Explorer/source capture accepts `ETHERSCAN_API_KEY` or `POLYGONSCAN_API_KEY` through the environment. Mainnet source/provenance operations should remain read-only unless a separately approved governance procedure explicitly requires execution.
 
----
+## Security roadmap
 
-## Development Workflow
+### Completed / established
 
-Expected workflow:
+- canonical Polygon mainnet registry;
+- exact CTGOneV3 implementation/source equivalence;
+- ERC-1967 provenance checks;
+- read-only mainnet provenance gate;
+- production frontend/subgraph alignment;
+- deprecated Polygon RPC/Mumbai cleanup;
+- manual-only GitHub Actions policy;
+- automated Dependabot version PRs disabled;
+- local assurance command;
+- isolated Hardhat 3 compatibility lane and safety preflight.
 
-```text
-feature / remediation branch
-        ↓
-Pull Request
-        ↓
-lint
-        ↓
-compile
-        ↓
-unit + integration tests
-        ↓
-security / invariant tests
-        ↓
-coverage + static analysis
-        ↓
-human review
-        ↓
-merge
-```
+### Next security-development sequence
 
-A normal merge must **not** trigger a Mainnet token deployment.
+1. Execute and lock the Hardhat 3 lane with a reproducible lane lockfile.
+2. Port behavioral and upgrade-layout parity checks to Hardhat 3.
+3. Capture verified live source + storage baseline for CTGRewards and CTGStaking.
+4. Implement H6 booking-linked/idempotent rewards settlement.
+5. Implement H7 segregated staking principal/reward reserves.
+6. Extend Foundry invariants around solvency and duplicate settlement prevention.
+7. Prepare governed Safe/Timelock upgrade evidence only after all gates pass.
 
----
+## Disclaimer
 
-## Repository Documentation
-
-Documentation is being reorganized around four categories:
-
-- **Architecture** — protocol and module design.
-- **Deployments** — verified network-specific addresses and provenance.
-- **Security** — privileged roles, governance, audit findings, and threat model.
-- **Operations** — CI/CD, release process, incident handling, and Mainnet procedures.
-
-The `documentation-archive/` directory contains historical project material and should be interpreted as historical unless explicitly promoted into current documentation.
-
----
-
-## Production Source of Truth
-
-The long-term source of truth should be machine-readable deployment manifests, for example:
-
-```text
-deployments/
-├── polygon-mainnet.json
-└── polygon-amoy.json
-```
-
-The Mainnet manifest must ultimately contain verified values for:
-
-- chain ID;
-- canonical token address;
-- proxy standard;
-- implementation address;
-- deployment transaction and block;
-- deployer;
-- owner/admin;
-- AccessControl roles;
-- QuickSwap pair;
-- quote token;
-- LP ownership/governance;
-- verification status.
-
-Unknown values must remain `null` or explicitly marked `unverified`; they must never be guessed.
-
----
-
-## Current Remediation Roadmap
-
-### P0 — Operational safety
-
-- disable automatic Mainnet deployment;
-- protect `main`;
-- establish the canonical production registry;
-- quarantine unsafe experimental code.
-
-### P1 — On-chain reconstruction
-
-- identify proxy and implementation;
-- reconstruct deployment/upgrade history;
-- verify owner and privileged roles;
-- reconstruct QuickSwap V2 pair and liquidity state read-only.
-
-### P2 — Contract hardening
-
-- staking;
-- accounting;
-- rewards;
-- booking;
-- UUPS/storage safety;
-- adversarial and invariant testing.
-
-### P3 — Governance and delivery
-
-- real Safe multisig architecture;
-- timelock policy;
-- protected GitHub workflow;
-- explicit manual Mainnet release procedure.
-
-### P4 — Market infrastructure
-
-- explorer/source verification;
-- frontend network alignment;
-- subgraph alignment;
-- DEX/indexer metadata;
-- recognized market-data provider integration.
-
----
+This repository contains blockchain software and experimental protocol components. Token supply, APY, price, rewards, market capitalization or other economic figures in code or documentation are not guarantees of liquidity, value, return or future performance.
 
 ## License
 
 MIT License.
-
----
-
-## Disclaimer
-# Deploy to Amoy (local key, not from CI)
-npm run deploy:amoy
-```
-
-## Documentation
-
-- [`deployments/`](./deployments/) — canonical address registry (start here)
-- [`docs/audit/`](./docs/audit/) — remediation findings, baseline, mainnet
-  readiness checklist
-- [`docs/security/`](./docs/security/) — privileged roles, governance model
-- `/documentation-archive`, `/documentation` — historical reports and
-  project summaries; treat anything there as historical context, not
-  current production status, unless cross-checked against `deployments/`.
-
-## License
-
-This repository contains blockchain software and experimental protocol components. Documentation of token supply, APY, market price, valuation, rewards, or other economic metrics must not be interpreted as a guarantee of liquidity, return, market value, or future performance.
