@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./images/logo/vertice-logo.png" alt="Vertice logo" width="180">
+</p>
+
 # CTG Token — Polygon Ecosystem
 
 CTG Token is the blockchain layer of the CTG ecosystem. The canonical CTG One token is live on Polygon PoS and the repository contains the token implementation plus supporting rewards, booking, staking, accounting, governance, indexing, Web3 and security tooling.
