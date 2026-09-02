@@ -30,6 +30,11 @@ function App() {
   return (
     <div style={styles.app}>
       <header style={styles.header}>
+        <img
+          src="./assets/vertice-logo.png"
+          alt="Vertice logo"
+          style={styles.headerLogo}
+        />
         <h1 style={styles.headerTitle}>CTG One Token Dashboard</h1>
         <p style={styles.headerSubtitle}>Cartagena&apos;s Digital Economy Token · {activeConfig.name}</p>
       </header>
@@ -145,6 +150,12 @@ const styles = {
     textAlign: 'center',
     padding: '60px 20px 40px',
     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+  },
+  headerLogo: {
+    width: '96px',
+    height: '96px',
+    marginBottom: '16px',
+    borderRadius: '12px'
   },
   headerTitle: {
     fontSize: '48px',
