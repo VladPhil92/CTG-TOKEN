@@ -1,0 +1,78 @@
+name: Governance Policy Gate
+
+# Lightweight automatic gate for changes that can affect production governance,
+# proxy provenance, release policy, or upgrade authority. This workflow never
+# connects a signer and never submits a transaction.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'contracts/**'
+      - 'deployments/**'
+      - 'scripts/governance/**'
+      - 'test/GovernanceConvergence.test.js'
+      - '.github/workflows/**'
+      - 'hardhat.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  governance-policy:
+    name: Governance Policy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile contracts
+        run: npm run compile
+
+      - name: Run governance convergence tests
+        run: npm run governance:test
+
+      - name: Validate canonical mainnet registry and dry-run plan builder
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const { validateRegistry, buildMainnetConvergencePlan } = require('./scripts/governance/convergence-plan');
+          const registry = JSON.parse(fs.readFileSync('./deployments/polygon-mainnet.json', 'utf8'));
+          validateRegistry(registry);
+          const dryRunSafe = '0x1111111111111111111111111111111111111111';
+          const plan = buildMainnetConvergencePlan(registry, dryRunSafe);
+          if (plan.safety.transactionSubmission !== false || plan.safety.signing !== false) {
+            throw new Error('Governance plan must remain transaction- and signing-disabled.');
+          }
+          if (!plan.phase1SafeToTimelock?.schedule?.data || !plan.phase2PrivilegedRolesToTimelock?.schedule?.data) {
+            throw new Error('Governance convergence plan is incomplete.');
+          }
+          console.log('PASS: canonical registry and governance plan invariants are valid.');
+          NODE
+
+      - name: Assert Polygon mainnet has no default signing account
+        run: |
+          node - <<'NODE'
+          delete process.env.CTG_MAINNET_SIGNING_ENABLED;
+          delete process.env.PRIVATE_KEY;
+          const hre = require('hardhat');
+          const polygon = hre.config.networks?.polygon;
+          if (!polygon) throw new Error('Polygon network configuration missing.');
+          const accounts = polygon.accounts || [];
+          if (!Array.isArray(accounts) || accounts.length !== 0) {
+            throw new Error('Polygon mainnet must expose zero signing accounts by default.');
+          }
+          console.log('PASS: Polygon mainnet remains read-only by default.');
+          NODE
