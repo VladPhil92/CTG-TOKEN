@@ -118,8 +118,10 @@ jobs:
           name: hardhat3-runtime-evidence
           path: |
             toolchains/hardhat3/package-lock.json
+            toolchains/hardhat3/dependency-lock.sha256
             toolchains/hardhat3/.source-manifest.json
             artifacts/toolchain-storage-parity.json
             toolchains/hardhat3/mainnet-provenance-hh3.json
           if-no-files-found: ignore
+          include-hidden-files: true
           retention-days: 1
