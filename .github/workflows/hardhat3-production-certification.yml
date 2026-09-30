@@ -6,6 +6,7 @@ on:
     paths:
       - 'toolchains/hardhat3/**'
       - 'scripts/tooling/hardhat3-readiness.js'
+      - 'scripts/tooling/hardhat3-certification-readiness.js'
       - 'scripts/tooling/compare-storage-layouts.js'
       - 'scripts/tooling/generate-hardhat3-certification.js'
       - 'scripts/runner/verify-phase.js'
@@ -60,6 +61,9 @@ jobs:
 
       - name: Run Hardhat 3 static preflight
         run: npm run hardhat3:preflight
+
+      - name: Validate production certification policy
+        run: node scripts/tooling/hardhat3-certification-readiness.js
 
       - name: Resolve, attest, and clean-install Hardhat 3 dependencies
         working-directory: toolchains/hardhat3
