@@ -18,9 +18,11 @@ async function advanceDelay() {
 }
 
 async function executePlannedBatch(signer, batch) {
-  await signer.sendTransaction({ to: batch.schedule.to, data: batch.schedule.data, value: 0n });
+  const scheduleTx = await signer.sendTransaction({ to: batch.schedule.to, data: batch.schedule.data, value: 0n });
+  await scheduleTx.wait();
   await advanceDelay();
-  await signer.sendTransaction({ to: batch.execute.to, data: batch.execute.data, value: 0n });
+  const executeTx = await signer.sendTransaction({ to: batch.execute.to, data: batch.execute.data, value: 0n });
+  await executeTx.wait();
 }
 
 describe("Hardhat 3 governed UUPS upgrade simulation", function () {
@@ -47,10 +49,10 @@ describe("Hardhat 3 governed UUPS upgrade simulation", function () {
 
     const adminRole = await token.DEFAULT_ADMIN_ROLE();
     const upgraderRole = await token.UPGRADER_ROLE();
-    await token.grantRole(adminRole, timelockAddress);
+    await (await token.grantRole(adminRole, timelockAddress)).wait();
 
     const preservedBalance = ethers.parseEther("2500");
-    await token.transfer(user.address, preservedBalance);
+    await (await token.transfer(user.address, preservedBalance)).wait();
     const supplyBefore = await token.totalSupply();
     const implementationBefore = await upgradesApi.erc1967.getImplementationAddress(proxy);
 
@@ -73,7 +75,7 @@ describe("Hardhat 3 governed UUPS upgrade simulation", function () {
     await candidateImplementation.waitForDeployment();
     const candidateAddress = await candidateImplementation.getAddress();
 
-    await expect(token.connect(deployer).upgradeToAndCall(candidateAddress, "0x")).to.be.reverted;
+    await expect(token.connect(deployer).upgradeToAndCall(candidateAddress, "0x")).to.be.revert(ethers);
 
     const upgradeData = token.interface.encodeFunctionData("upgradeToAndCall", [candidateAddress, "0x"]);
     const upgradeBatch = buildBatch(
