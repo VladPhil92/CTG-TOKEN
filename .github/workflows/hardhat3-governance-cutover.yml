@@ -1,0 +1,134 @@
+name: Hardhat 3 Governance Cutover Stage 2
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'toolchains/hardhat3/**'
+      - 'scripts/governance/**'
+      - 'scripts/tooling/compare-governance-plan-parity.js'
+      - 'scripts/tooling/hardhat3-governance-cutover-readiness.js'
+      - '.github/workflows/hardhat3-governance-cutover.yml'
+      - 'deployments/polygon-mainnet.json'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  CTG_MAINNET_SIGNING_ENABLED: 'false'
+  CTG_AMOY_SIGNING_ENABLED: 'false'
+  CTG_ALLOW_TESTNET_DEPLOY: 'false'
+  PRIVATE_KEY: ''
+  MNEMONIC: ''
+  POLYGON_RPC_URL: ''
+  AMOY_RPC_URL: ''
+  SAFE_FIXTURE: '0x1111111111111111111111111111111111111111'
+
+jobs:
+  governance-cutover-parity:
+    name: HH2 ↔ HH3 Governance Cutover Parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 20 for canonical Hardhat 2
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install canonical dependencies
+        run: npm ci
+
+      - name: Validate Stage 2 cutover policy
+        run: node scripts/tooling/hardhat3-governance-cutover-readiness.js
+
+      - name: Generate canonical Hardhat 2 convergence plan
+        run: |
+          mkdir -p artifacts
+          node scripts/governance/plan-mainnet-convergence.js \
+            --safe "$SAFE_FIXTURE" \
+            --out artifacts/governance-plan-hh2.json
+
+      - name: Setup Node 22 for Hardhat 3
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.16.0'
+
+      - name: Install attested Hardhat 3 dependency graph
+        run: npm --prefix toolchains/hardhat3 run install:attested
+
+      - name: Generate Hardhat 3 convergence plan
+        run: |
+          npm --prefix toolchains/hardhat3 run governance:plan -- \
+            --safe "$SAFE_FIXTURE" \
+            --out "$GITHUB_WORKSPACE/artifacts/governance-plan-hh3.json"
+
+      - name: Require exact HH2 ↔ HH3 governance calldata parity
+        run: |
+          node scripts/tooling/compare-governance-plan-parity.js \
+            --hh2 artifacts/governance-plan-hh2.json \
+            --hh3 artifacts/governance-plan-hh3.json
+
+      - name: Simulate Timelock-governed UUPS upgrade in Hardhat 3
+        run: npm --prefix toolchains/hardhat3 run test:governed-upgrade
+
+      - name: Verify Hardhat 3 operational safety boundary
+        run: npm --prefix toolchains/hardhat3 run operational:preflight
+
+      - name: Generate Stage 2 certification evidence
+        env:
+          GITHUB_SHA_VALUE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const crypto = require('crypto');
+          const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+          const normalized = (x) => { const y = JSON.parse(JSON.stringify(x)); delete y.generatedAt; return y; };
+          const hash = (x) => crypto.createHash('sha256').update(JSON.stringify(normalized(x))).digest('hex');
+          const hh2 = read('artifacts/governance-plan-hh2.json');
+          const hh3 = read('artifacts/governance-plan-hh3.json');
+          if (hash(hh2) !== hash(hh3)) throw new Error('Governance parity drift detected before evidence generation');
+          fs.writeFileSync('artifacts/hardhat3-governance-cutover-stage2.json', JSON.stringify({
+            schemaVersion: 1,
+            generatedAt: new Date().toISOString(),
+            status: 'CERTIFIED',
+            gitSha: process.env.GITHUB_SHA_VALUE,
+            toolchain: 'hardhat3',
+            canonicalComparator: 'hardhat2',
+            governancePlanParity: true,
+            governedUpgradeSimulation: true,
+            polygonVerificationMode: 'read-only-only',
+            transactionBroadcast: false,
+            signing: false,
+            planFingerprint: hash(hh3),
+            phase1OperationId: hh3.phase1SafeToTimelock.operationId,
+            phase2OperationId: hh3.phase2PrivilegedRolesToTimelock.operationId,
+          }, null, 2) + '\n');
+          NODE
+
+      - name: Upload Stage 2 evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: hardhat3-governance-cutover-stage2
+          path: |
+            artifacts/governance-plan-hh2.json
+            artifacts/governance-plan-hh3.json
+            artifacts/hardhat3-governance-cutover-stage2.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Confirm certification cannot sign or deploy
+        run: |
+          test -z "$PRIVATE_KEY"
+          test -z "$POLYGON_RPC_URL"
+          test "$CTG_MAINNET_SIGNING_ENABLED" = "false"
+          test "$CTG_AMOY_SIGNING_ENABLED" = "false"
+          test "$CTG_ALLOW_TESTNET_DEPLOY" = "false"
+          echo "PASS: Stage 2 certification is deterministic and non-broadcasting."

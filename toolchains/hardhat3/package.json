@@ -13,9 +13,12 @@
     "build": "npm run sync && hardhat build",
     "test": "npm run sync && hardhat test",
     "check": "npm run build && npm run test",
+    "test:governed-upgrade": "npm run sync && hardhat test test/CTGOneV3GovernedUpgrade.hh3.js",
     "operational:preflight": "node scripts/assert-operational-safety.mjs",
     "operational:build": "npm run sync && npm run operational:preflight && hardhat --config hardhat.operational.config.js build",
     "provenance:polygon": "npm run operational:build && hardhat --config hardhat.operational.config.js run scripts/verify-mainnet-provenance.mjs",
+    "governance:plan": "node scripts/plan-mainnet-convergence.mjs",
+    "governance:verify": "npm run operational:build && hardhat --config hardhat.operational.config.js run scripts/verify-mainnet-governance.mjs",
     "deploy:amoy": "npm run operational:build && hardhat --config hardhat.operational.config.js run scripts/deploy-amoy-v3.mjs",
     "prepare:token-remediation": "node scripts/prepare-token-remediation-upgrade.mjs"
   },
