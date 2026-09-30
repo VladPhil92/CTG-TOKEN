@@ -8,6 +8,7 @@ on:
       - 'scripts/tooling/hardhat3-readiness.js'
       - 'scripts/tooling/compare-storage-layouts.js'
       - 'scripts/tooling/generate-hardhat3-certification.js'
+      - 'scripts/runner/verify-phase.js'
       - '.github/workflows/hardhat3-production-certification.yml'
       - 'hardhat.config.js'
       - 'package.json'
@@ -60,18 +61,9 @@ jobs:
       - name: Run Hardhat 3 static preflight
         run: npm run hardhat3:preflight
 
-      - name: Resolve and attest Hardhat 3 dependency graph
+      - name: Resolve, attest, and clean-install Hardhat 3 dependencies
         working-directory: toolchains/hardhat3
-        run: |
-          rm -f package-lock.json
-          npm install --package-lock-only --ignore-scripts
-          sha256sum --check dependency-lock.sha256
-
-      - name: Clean-install attested Hardhat 3 dependencies
-        working-directory: toolchains/hardhat3
-        run: |
-          rm -rf node_modules
-          npm ci --ignore-scripts
+        run: npm run install:attested
 
       - name: Run Hardhat 3 build and behavioral/UUPS tests
         working-directory: toolchains/hardhat3
@@ -98,6 +90,7 @@ jobs:
             artifacts/toolchain-storage-parity.json
             artifacts/hardhat3-production-certification.json
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 7
 
       - name: Confirm no production signing path
