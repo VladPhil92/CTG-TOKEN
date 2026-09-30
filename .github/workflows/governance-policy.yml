@@ -67,9 +67,11 @@ jobs:
           node - <<'NODE'
           delete process.env.CTG_MAINNET_SIGNING_ENABLED;
           delete process.env.PRIVATE_KEY;
-          const config = require('./hardhat.config');
-          if (!config.networks?.polygon) throw new Error('Polygon network configuration missing.');
-          if ((config.networks.polygon.accounts || []).length !== 0) {
+          const hre = require('hardhat');
+          const polygon = hre.config.networks?.polygon;
+          if (!polygon) throw new Error('Polygon network configuration missing.');
+          const accounts = polygon.accounts || [];
+          if (!Array.isArray(accounts) || accounts.length !== 0) {
             throw new Error('Polygon mainnet must expose zero signing accounts by default.');
           }
           console.log('PASS: Polygon mainnet remains read-only by default.');
