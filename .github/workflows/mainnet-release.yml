@@ -1,18 +1,26 @@
 name: Mainnet Readiness (validation only)
 
-# This workflow is NOT allowed to deploy, upgrade, or send any Polygon
+# This workflow is NOT allowed to deploy, upgrade, sign, or send any Polygon
 # Mainnet transaction. It is manually triggered only (workflow_dispatch) and
 # runs compile/test/security/governance validation so a human can review
 # readiness before any separately approved on-chain procedure.
 #
-# CTG One already has a canonical live mainnet token with real holders. Its
-# current implementation is confirmed to match contracts/CTGOneV3.sol exactly;
-# see deployments/polygon-mainnet.json. Any future upgrade must preserve that
-# registry as the source of truth and follow the governance procedure rather
-# than deploying a second token/proxy.
+# Mainnet readiness is intentionally blocked unless the production governance
+# target is already true on-chain: a real Safe controls the timelock roles and
+# the timelock controls privileged upgrade/fee roles on the ecosystem proxies.
+# The workflow generates calldata/evidence only and never submits it.
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      safe_address:
+        description: 'Deployed production Safe expected to control CTG governance'
+        required: true
+        type: string
+      reason:
+        description: 'Reason for running the mainnet readiness gate'
+        required: false
+        type: string
 
 env:
   NODE_VERSION: '20'
@@ -60,6 +68,27 @@ jobs:
       - name: Run governance convergence tests
         run: npm run governance:test
 
+      - name: Generate governance convergence evidence
+        env:
+          SAFE_ADDRESS: ${{ inputs.safe_address }}
+        run: npm run governance:plan -- --safe "$SAFE_ADDRESS" --out governance-convergence-plan.json
+
+      - name: Verify target governance state on Polygon
+        env:
+          SAFE_ADDRESS: ${{ inputs.safe_address }}
+          GOVERNANCE_REPORT_PATH: governance-target-report.json
+        run: npm run governance:verify -- --mode target --safe "$SAFE_ADDRESS" --out governance-target-report.json
+
+      - name: Upload governance evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: governance-readiness-evidence
+          path: |
+            governance-convergence-plan.json
+            governance-target-report.json
+          if-no-files-found: warn
+
       - name: Run Slither static analysis
         uses: crytic/slither-action@v0.4.2
         with:
@@ -77,7 +106,8 @@ jobs:
 
       - name: Confirm validation-only policy
         run: |
-          echo "This workflow intentionally performs no deploy, upgrade, transfer, grantRole, revokeRole, schedule, or execute transaction."
+          echo "This workflow intentionally performs no deploy, upgrade, transfer, grantRole, revokeRole, schedule, execute, signature, or transaction broadcast."
           echo "Hardhat, Foundry, dependency audit, Slither, and governance checks are validation gates only."
+          echo "A successful run means the target Safe/Timelock role topology was observed read-only on Polygon."
           echo "Governance convergence scripts generate calldata/evidence only; human-approved Safe/Timelock execution remains outside CI."
           echo "Polygon mainnet signing is disabled by default in hardhat.config.js and requires an explicit local opt-in for separately approved procedures."
