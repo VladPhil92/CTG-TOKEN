@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { ethers, network, upgrades } = require("hardhat");
+const { ethers, network, upgrades, artifacts } = require("hardhat");
 const { roleHash, ROLE_NAMES, normalizeAddress, validateRegistry } = require("./convergence-plan");
 
 async function snapshotAccounting(accounting) {
@@ -19,6 +19,15 @@ function assertEqual(before, after, label) {
   }
 }
 
+async function expectRevert(operation, label) {
+  try {
+    await operation();
+  } catch (error) {
+    return { rejected: true, reason: error.shortMessage || error.message || String(error) };
+  }
+  throw new Error(`${label} unexpectedly succeeded.`);
+}
+
 async function main() {
   if (network.name !== "hardhat") {
     throw new Error("Fork simulation must run on --network hardhat. It must never run directly against Polygon.");
@@ -35,7 +44,7 @@ async function main() {
 
   const registryPath = path.resolve(__dirname, "../../deployments/polygon-mainnet.json");
   const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
-  const { timelock } = validateRegistry(registry);
+  const { deployer, timelock } = validateRegistry(registry);
   const accountingProxy = normalizeAddress(registry.ecosystem.CTGAccounting.proxy, "CTGAccounting proxy");
   const recorder = normalizeAddress(recorderInput, "Recorder address");
 
@@ -45,16 +54,10 @@ async function main() {
   });
 
   // The Timelock is already DEFAULT_ADMIN_ROLE on the live Accounting proxy.
-  // Impersonation reproduces the msg.sender that executeBatch() supplies to
-  // the target call without requiring or exposing any production private key.
-  await network.provider.request({
-    method: "hardhat_impersonateAccount",
-    params: [timelock],
-  });
-  await network.provider.send("hardhat_setBalance", [
-    timelock,
-    "0x56BC75E2D63100000", // 100 ETH-equivalent native units on the local fork
-  ]);
+  // Impersonation reproduces target calls on a disposable fork without exposing
+  // or using any production key.
+  await network.provider.request({ method: "hardhat_impersonateAccount", params: [timelock] });
+  await network.provider.send("hardhat_setBalance", [timelock, "0x56BC75E2D63100000"]);
   const timelockSigner = await ethers.getSigner(timelock);
 
   const oldAccounting = await ethers.getContractAt("CTGAccounting", accountingProxy, timelockSigner);
@@ -62,16 +65,24 @@ async function main() {
   const oldImplementation = await upgrades.erc1967.getImplementationAddress(accountingProxy);
 
   const defaultAdminRole = ethers.ZeroHash;
+  const upgraderRole = roleHash(ROLE_NAMES.UPGRADER_ROLE);
   if (!(await oldAccounting.hasRole(defaultAdminRole, timelock))) {
     throw new Error("Fork does not match registry: Timelock lacks CTGAccounting DEFAULT_ADMIN_ROLE.");
   }
 
-  // Reproduce Governance Convergence phase 2 locally. This changes only the
-  // disposable fork and makes the later UUPS authorization match the target
-  // production governance state.
-  const upgraderRole = roleHash(ROLE_NAMES.UPGRADER_ROLE);
+  // Reproduce Governance Convergence phase 2 completely on the fork: the
+  // Timelock receives upgrade authority and the deployer EOA loses it.
   if (!(await oldAccounting.hasRole(upgraderRole, timelock))) {
     await (await oldAccounting.grantRole(upgraderRole, timelock)).wait();
+  }
+  if (await oldAccounting.hasRole(upgraderRole, deployer)) {
+    await (await oldAccounting.revokeRole(upgraderRole, deployer)).wait();
+  }
+  if (!(await oldAccounting.hasRole(upgraderRole, timelock))) {
+    throw new Error("Fork convergence failed: Timelock lacks CTGAccounting UPGRADER_ROLE.");
+  }
+  if (await oldAccounting.hasRole(upgraderRole, deployer)) {
+    throw new Error("Fork convergence failed: deployer still has CTGAccounting UPGRADER_ROLE.");
   }
 
   const Accounting = await ethers.getContractFactory("CTGAccounting");
@@ -79,6 +90,14 @@ async function main() {
   const newImplementationContract = await Accounting.deploy();
   await newImplementationContract.waitForDeployment();
   const newImplementation = await newImplementationContract.getAddress();
+
+  const artifact = await artifacts.readArtifact("CTGAccounting");
+  const deployedCode = await ethers.provider.getCode(newImplementation);
+  const localRuntimeHash = ethers.keccak256(artifact.deployedBytecode);
+  const deployedRuntimeHash = ethers.keccak256(deployedCode);
+  if (localRuntimeHash !== deployedRuntimeHash) {
+    throw new Error("Fork implementation runtime bytecode does not match the compiled CTGAccounting artifact.");
+  }
 
   const migrationData = oldAccounting.interface.encodeFunctionData("migrateRecorderRoleAndOracleAge", [recorder]);
   await (await oldAccounting.upgradeToAndCall(newImplementation, migrationData)).wait();
@@ -102,6 +121,49 @@ async function main() {
   if (!(await upgradedAccounting.hasRole(recorderRole, recorder))) {
     throw new Error("RECORDER_ROLE was not granted to the configured recorder during migration.");
   }
+  if (!(await upgradedAccounting.hasRole(defaultAdminRole, timelock))) {
+    throw new Error("DEFAULT_ADMIN_ROLE was not preserved on the Timelock.");
+  }
+  if (!(await upgradedAccounting.hasRole(upgraderRole, timelock))) {
+    throw new Error("UPGRADER_ROLE was not preserved on the Timelock after upgrade.");
+  }
+  if (await upgradedAccounting.hasRole(upgraderRole, deployer)) {
+    throw new Error("Deployer unexpectedly regained UPGRADER_ROLE after upgrade.");
+  }
+
+  const migrationReplay = await expectRevert(
+    () => upgradedAccounting.migrateRecorderRoleAndOracleAge(recorder),
+    "reinitializer(2) replay"
+  );
+
+  const [outsider] = await ethers.getSigners();
+  const unauthorizedRecord = await expectRevert(
+    () =>
+      upgradedAccounting.connect(outsider).recordTransaction.staticCall(
+        outsider.address,
+        recorder,
+        ethers.parseEther("1"),
+        0,
+        100000000n,
+        0,
+        "unauthorized probe"
+      ),
+    "unauthorized recordTransaction"
+  );
+
+  // RECORDER_ROLE must be operational after migration, not merely present.
+  await network.provider.request({ method: "hardhat_impersonateAccount", params: [recorder] });
+  await network.provider.send("hardhat_setBalance", [recorder, "0x56BC75E2D63100000"]);
+  const recorderSigner = await ethers.getSigner(recorder);
+  await upgradedAccounting.connect(recorderSigner).recordTransaction.staticCall(
+    recorder,
+    outsider.address,
+    ethers.parseEther("1"),
+    0,
+    100000000n,
+    0,
+    "authorized probe"
+  );
 
   const evidence = {
     generatedAt: new Date().toISOString(),
@@ -113,11 +175,24 @@ async function main() {
     recorder,
     stateBefore: before,
     stateAfter: after,
+    bytecode: {
+      compiledRuntimeHash: localRuntimeHash,
+      deployedRuntimeHash,
+      exactRuntimeMatch: localRuntimeHash === deployedRuntimeHash,
+    },
+    governance: {
+      timelockHasDefaultAdminRole: true,
+      timelockHasUpgraderRole: true,
+      deployerUpgraderRoleRevoked: true,
+    },
     postconditions: {
       implementationChanged: oldImplementation.toLowerCase() !== newImplementation.toLowerCase(),
       selectedLegacyStatePreserved: true,
       maxOracleAgeSeconds: Number(maxOracleAge),
       recorderRoleGranted: true,
+      recorderRoleOperational: true,
+      unauthorizedRecordTransactionRejected: unauthorizedRecord.rejected,
+      migrationReplayRejected: migrationReplay.rejected,
       newImplementationValidatedAsUUPS: true,
     },
   };
@@ -128,10 +203,8 @@ async function main() {
   );
   fs.writeFileSync(outputPath, `${JSON.stringify(evidence, null, 2)}\n`);
 
-  await network.provider.request({
-    method: "hardhat_stopImpersonatingAccount",
-    params: [timelock],
-  });
+  await network.provider.request({ method: "hardhat_stopImpersonatingAccount", params: [recorder] });
+  await network.provider.request({ method: "hardhat_stopImpersonatingAccount", params: [timelock] });
 
   console.log(`Fork simulation passed. Evidence: ${outputPath}`);
   console.log("No Polygon mainnet transaction was signed or broadcast.");
