@@ -1,0 +1,181 @@
+name: CTG Accounting Remediation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'contracts/CTGAccounting.sol'
+      - 'scripts/governance/prepare-accounting-upgrade.js'
+      - 'scripts/governance/simulate-accounting-upgrade.js'
+      - 'scripts/governance/verify-accounting-remediation.js'
+      - 'test/CTGAccountingMainnetRemediation.test.js'
+      - '.github/workflows/accounting-remediation.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+    inputs:
+      recorder_address:
+        description: 'Production address that should receive RECORDER_ROLE'
+        required: true
+        type: string
+      implementation_address:
+        description: 'Optional deployed candidate implementation address on Polygon'
+        required: false
+        type: string
+      verification_mode:
+        description: 'Additional read-only verification after fork certification'
+        required: true
+        default: 'current'
+        type: choice
+        options:
+          - current
+          - candidate
+          - target
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  regression-suite:
+    name: Accounting Security Regression Suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile contracts
+        run: npm run compile
+
+      - name: Run accounting remediation tests
+        run: npm run test:accounting-remediation
+
+      - name: Validate governance convergence tests
+        run: npm run governance:test
+
+      - name: Confirm no default Polygon signer
+        run: |
+          node -r hardhat/register - <<'NODE'
+          delete process.env.CTG_MAINNET_SIGNING_ENABLED;
+          delete process.env.PRIVATE_KEY;
+          const hre = require('hardhat');
+          if ((hre.config.networks.polygon.accounts || []).length !== 0) {
+            throw new Error('Polygon mainnet must expose zero signing accounts by default.');
+          }
+          console.log('PASS: Polygon mainnet remains read-only by default.');
+          NODE
+
+  fork-certification:
+    name: Polygon Fork Upgrade Certification
+    if: github.event_name == 'workflow_dispatch'
+    needs: regression-suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile contracts
+        run: npm run compile
+
+      - name: Simulate CTGAccounting upgrade on Polygon fork
+        env:
+          POLYGON_RPC_URL: ${{ secrets.POLYGON_RPC_URL || 'https://polygon.drpc.org' }}
+          RECORDER_ADDRESS: ${{ inputs.recorder_address }}
+          ACCOUNTING_FORK_REPORT_PATH: ctg-accounting-fork-simulation.json
+        run: npm run governance:simulate-accounting
+
+      - name: Upload fork evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: accounting-fork-certification
+          path: ctg-accounting-fork-simulation.json
+          if-no-files-found: warn
+
+  mainnet-readonly-verification:
+    name: Polygon Read-Only Remediation Verification
+    if: github.event_name == 'workflow_dispatch'
+    needs: fork-certification
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile contracts
+        run: npm run compile
+
+      - name: Validate workflow inputs
+        if: inputs.verification_mode != 'current'
+        env:
+          IMPLEMENTATION: ${{ inputs.implementation_address }}
+        run: |
+          if [ -z "$IMPLEMENTATION" ]; then
+            echo "implementation_address is required for candidate/target verification" >&2
+            exit 1
+          fi
+
+      - name: Verify current production Accounting state
+        if: inputs.verification_mode == 'current'
+        env:
+          ACCOUNTING_VERIFY_REPORT_PATH: ctg-accounting-mainnet-current.json
+        run: npm run governance:verify-accounting -- --mode current --out ctg-accounting-mainnet-current.json
+
+      - name: Verify deployed candidate bytecode
+        if: inputs.verification_mode == 'candidate'
+        env:
+          ACCOUNTING_IMPLEMENTATION: ${{ inputs.implementation_address }}
+          ACCOUNTING_VERIFY_REPORT_PATH: ctg-accounting-candidate.json
+        run: npm run governance:verify-accounting -- --mode candidate --implementation "$ACCOUNTING_IMPLEMENTATION" --out ctg-accounting-candidate.json
+
+      - name: Verify completed production remediation
+        if: inputs.verification_mode == 'target'
+        env:
+          ACCOUNTING_IMPLEMENTATION: ${{ inputs.implementation_address }}
+          RECORDER_ADDRESS: ${{ inputs.recorder_address }}
+          ACCOUNTING_VERIFY_REPORT_PATH: ctg-accounting-target.json
+        run: npm run governance:verify-accounting -- --mode target --implementation "$ACCOUNTING_IMPLEMENTATION" --recorder "$RECORDER_ADDRESS" --out ctg-accounting-target.json
+
+      - name: Upload mainnet verification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: accounting-mainnet-verification
+          path: ctg-accounting-*.json
+          if-no-files-found: warn
+
+      - name: Confirm validation-only policy
+        run: |
+          echo "This workflow does not deploy implementations, sign transactions, schedule Timelock operations, execute upgrades, grant roles, or revoke roles."
+          echo "Fork certification is disposable; Polygon verification is read-only."
