@@ -8,6 +8,7 @@
     "node": ">=22.10.0 <25"
   },
   "scripts": {
+    "install:attested": "node scripts/install-attested-dependencies.mjs",
     "sync": "node scripts/sync-contracts.mjs",
     "build": "npm run sync && hardhat build",
     "test": "npm run sync && hardhat test",

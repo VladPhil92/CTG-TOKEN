@@ -1,0 +1,106 @@
+name: Hardhat 3 Production Certification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'toolchains/hardhat3/**'
+      - 'scripts/tooling/hardhat3-readiness.js'
+      - 'scripts/tooling/hardhat3-certification-readiness.js'
+      - 'scripts/tooling/compare-storage-layouts.js'
+      - 'scripts/tooling/generate-hardhat3-certification.js'
+      - 'scripts/runner/verify-phase.js'
+      - '.github/workflows/hardhat3-production-certification.yml'
+      - 'hardhat.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  CTG_MAINNET_SIGNING_ENABLED: 'false'
+  CTG_AMOY_SIGNING_ENABLED: 'false'
+  CTG_ALLOW_TESTNET_DEPLOY: 'false'
+  PRIVATE_KEY: ''
+  MNEMONIC: ''
+  POLYGONSCAN_API_KEY: ''
+  ETHERSCAN_API_KEY: ''
+  DEFENDER_API_KEY: ''
+  DEFENDER_API_SECRET: ''
+
+jobs:
+  deterministic-certification:
+    name: Deterministic Hardhat 3 Certification
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 20 for canonical baseline
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install canonical dependencies
+        run: npm ci
+
+      - name: Compile canonical Hardhat 2 baseline
+        run: npm run compile
+
+      - name: Setup Node 22 for Hardhat 3
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.16.0'
+
+      - name: Run Hardhat 3 static preflight
+        run: npm run hardhat3:preflight
+
+      - name: Validate production certification policy
+        run: node scripts/tooling/hardhat3-certification-readiness.js
+
+      - name: Resolve, attest, and clean-install Hardhat 3 dependencies
+        working-directory: toolchains/hardhat3
+        run: npm run install:attested
+
+      - name: Run Hardhat 3 build and behavioral/UUPS tests
+        working-directory: toolchains/hardhat3
+        run: npm run check
+
+      - name: Verify cross-toolchain storage parity
+        run: npm run hardhat3:storage-parity
+
+      - name: Verify operational network safety
+        run: npm run hardhat3:operational-preflight
+
+      - name: Generate certification evidence
+        run: node scripts/tooling/generate-hardhat3-certification.js
+
+      - name: Upload certification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hardhat3-production-certification
+          path: |
+            toolchains/hardhat3/package-lock.json
+            toolchains/hardhat3/dependency-lock.sha256
+            toolchains/hardhat3/.source-manifest.json
+            artifacts/toolchain-storage-parity.json
+            artifacts/hardhat3-production-certification.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+
+      - name: Confirm no production signing path
+        run: |
+          test -z "$PRIVATE_KEY"
+          test "$CTG_MAINNET_SIGNING_ENABLED" = "false"
+          test "$CTG_AMOY_SIGNING_ENABLED" = "false"
+          test "$CTG_ALLOW_TESTNET_DEPLOY" = "false"
+          echo "PASS: hosted certification has no signing or deployment authorization."

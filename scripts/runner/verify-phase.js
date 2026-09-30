@@ -18,7 +18,7 @@ const phaseCommands = {
   ],
   hardhat3: [
     ["Hardhat 3 static preflight", "npm", ["run", "hardhat3:preflight"], root],
-    ["Install Hardhat 3 dependencies", "npm", ["install"], path.join(root, "toolchains/hardhat3")],
+    ["Install attested Hardhat 3 dependencies", "npm", ["run", "install:attested"], path.join(root, "toolchains/hardhat3")],
     ["Hardhat 3 build and UUPS parity suites", "npm", ["run", "check"], path.join(root, "toolchains/hardhat3")],
   ],
   parity: [
