@@ -281,6 +281,15 @@ Explorer/source capture accepts `ETHERSCAN_API_KEY` or `POLYGONSCAN_API_KEY` thr
 6. Extend Foundry invariants around solvency and duplicate settlement prevention.
 7. Prepare governed Safe/Timelock upgrade evidence only after all gates pass.
 
+## Market and pricing policy
+
+CTG does not have a project-guaranteed fiat price. Production applications must not hard-code a CTG/USD value or invent a provider mapping. When a reliable market quote is unavailable, products should show the on-chain CTG balance without an artificial fiat valuation.
+
+Current market policy: [`docs/MARKET_HEALTH_POLICY.md`](./docs/MARKET_HEALTH_POLICY.md)  
+Machine-readable market registry: [`deployments/polygon-market.json`](./deployments/polygon-market.json)
+
+The market registry intentionally fails closed until a canonical market has been live-verified and documented. Market or liquidity work must preserve the canonical CTG token and existing holders.
+
 ## Disclaimer
 
 This repository contains blockchain software and experimental protocol components. Token supply, APY, price, rewards, market capitalization or other economic figures in code or documentation are not guarantees of liquidity, value, return or future performance.
