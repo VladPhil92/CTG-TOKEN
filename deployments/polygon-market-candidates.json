@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "network": "polygon",
+  "chainId": 137,
+  "token": "0xe4200d6beD0DB8E720Cbb840c572182676515132",
+  "candidates": [
+    {
+      "pair": "0xF4fCde9354f21783be260de7db0F6fD8D4A1AB0C",
+      "dex": "QuickSwap V2",
+      "historicalLabel": "CTG/USDC historical pool reference",
+      "status": "historical-unverified",
+      "canonical": false,
+      "lastLiveVerification": null,
+      "notes": [
+        "Retained only as a historical candidate from prior operational records.",
+        "Do not use this address as a live price source until scripts/market/inspect-v2-pair.js verifies the pair on Polygon.",
+        "A successful inspection does not automatically make the pair canonical; registry approval is separate."
+      ]
+    }
+  ]
+}

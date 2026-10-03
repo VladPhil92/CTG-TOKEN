@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "network": "polygon",
+  "chainId": 137,
+  "token": {
+    "symbol": "CTG",
+    "address": "0xe4200d6beD0DB8E720Cbb840c572182676515132",
+    "decimals": 18
+  },
+  "observationPolicy": {
+    "maxDexObservationAgeSeconds": 300,
+    "requireCanonicalPairForDexSpot": true,
+    "requireStableQuoteForFiatDexSpot": true,
+    "requireBlockNumber": true,
+    "allowStaticFallback": false,
+    "allowPlanningScenarioAsPrice": false
+  },
+  "providers": {
+    "coingecko": {
+      "status": "unmapped",
+      "providerId": null,
+      "tokenContract": null,
+      "lastVerifiedAt": null,
+      "role": "indexed-market-data"
+    },
+    "geckoterminal": {
+      "status": "unmapped",
+      "networkId": "polygon_pos",
+      "poolAddress": null,
+      "tokenContract": null,
+      "lastVerifiedAt": null,
+      "role": "dex-indexing"
+    },
+    "metamask": {
+      "status": "provider-dependent",
+      "providerId": null,
+      "tokenContract": "0xe4200d6beD0DB8E720Cbb840c572182676515132",
+      "lastVerifiedAt": null,
+      "role": "wallet-display"
+    }
+  },
+  "status": "price-indexing-pending",
+  "lastPolicyUpdate": "2026-10-03"
+}

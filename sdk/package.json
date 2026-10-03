@@ -28,7 +28,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ctg/ctg-one-poc"
+    "url": "https://github.com/VladPhil92/CTG-TOKEN"
   },
   "dependencies": {
     "ethers": "^6.9.0"

@@ -7,6 +7,8 @@ const root = path.resolve(__dirname, "../..");
 const deployment = JSON.parse(fs.readFileSync(path.join(root, "deployments/polygon-mainnet.json"), "utf8"));
 const market = JSON.parse(fs.readFileSync(path.join(root, "deployments/polygon-market.json"), "utf8"));
 const supplyPolicyPath = path.join(root, "deployments/polygon-supply-policy.json");
+const priceProviderPath = path.join(root, "deployments/polygon-price-providers.json");
+const marketCandidatesPath = path.join(root, "deployments/polygon-market-candidates.json");
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -24,6 +26,11 @@ assert(market.fixedPrice === null, "CTG must not define a fixed fiat price");
 assert(market.guaranteedPrice === null, "CTG must not define a guaranteed fiat price");
 assert(market.supplyAuthority === "deployments/polygon-supply-policy.json", "Market registry must point to canonical supply policy");
 assert(fs.existsSync(supplyPolicyPath), "Canonical supply policy file is missing");
+assert(market.priceProviderRegistry === "deployments/polygon-price-providers.json", "Market registry must point to price-provider registry");
+assert(market.marketCandidateRegistry === "deployments/polygon-market-candidates.json", "Market registry must point to market-candidate registry");
+assert(fs.existsSync(priceProviderPath), "Price-provider registry file is missing");
+assert(fs.existsSync(marketCandidatesPath), "Market-candidate registry file is missing");
+assert(["unavailable", "indicative-dex", "indexed-provider"].includes(market.priceDisplayStatus), "Unsupported priceDisplayStatus");
 
 const supplyPolicy = JSON.parse(fs.readFileSync(supplyPolicyPath, "utf8"));
 assert(supplyPolicy.chainId === market.chainId, "Supply policy and market registry chain IDs differ");

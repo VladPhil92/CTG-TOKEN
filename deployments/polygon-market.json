@@ -19,7 +19,8 @@
     "A canonical market pair must be live-verified before it is recorded here.",
     "No application may treat an internal planning scenario as a live market price.",
     "No mainnet trade or liquidity transaction is authorized by this registry.",
-    "Circulating supply remains null until the tracked CTG-relevant addresses are classified and a block-pinned reconciliation snapshot is approved."
+    "Circulating supply remains null until the tracked CTG-relevant addresses are classified and a block-pinned reconciliation snapshot is approved.",
+    "MetaMask fiat display is external-provider-dependent; this registry cannot force wallet price ingestion."
   ],
   "lastPolicyUpdate": "2026-10-03",
   "supplyAuthority": "deployments/polygon-supply-policy.json",
@@ -40,5 +41,8 @@
     "evidence": null,
     "reviewedAt": null
   },
-  "publicMarketPromotion": "blocked"
+  "publicMarketPromotion": "blocked",
+  "priceProviderRegistry": "deployments/polygon-price-providers.json",
+  "marketCandidateRegistry": "deployments/polygon-market-candidates.json",
+  "priceDisplayStatus": "unavailable"
 }

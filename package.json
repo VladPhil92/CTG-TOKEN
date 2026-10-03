@@ -82,7 +82,10 @@
     "certify:manual:offline": "node scripts/tooling/manual-certification.js --offline",
     "accounting:fingerprint": "hardhat run scripts/governance/accounting-candidate-fingerprint.js --network hardhat",
     "accounting:certify:local": "node scripts/governance/certify-accounting-local.js",
-    "accounting:certify:fork": "node scripts/governance/certify-accounting-local.js --with-fork"
+    "accounting:certify:fork": "node scripts/governance/certify-accounting-local.js --with-fork",
+    "market:price:validate": "node scripts/market/validate-price-providers.js",
+    "market:price:readiness": "node scripts/market/price-readiness-report.js",
+    "market:pair:inspect": "node scripts/market/inspect-v2-pair.js"
   },
   "keywords": [
     "ctg",
