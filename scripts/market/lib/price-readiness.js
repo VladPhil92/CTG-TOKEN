@@ -90,14 +90,24 @@ function evaluatePriceReadiness({ market, providers, snapshot = null, nowMs = Da
 
   const indexedFiatPriceAvailable = coingeckoMapped;
   const indicativeDexSpotAvailable = dex.usable;
-  const metamaskFiatDisplayReady = indexedFiatPriceAvailable;
+  const metamaskPrerequisitesReady = indexedFiatPriceAvailable;
+  const metamaskEntry = providers.providers?.metamask;
+  const metamaskFiatDisplayConfirmed = Boolean(
+    metamaskEntry
+      && metamaskEntry.status === "verified-visible"
+      && isAddress(metamaskEntry.tokenContract)
+      && lower(metamaskEntry.tokenContract) === lower(market.token.address)
+      && typeof metamaskEntry.lastVerifiedAt === "string"
+      && !Number.isNaN(Date.parse(metamaskEntry.lastVerifiedAt))
+  );
 
   return {
     policyValid: policyErrors.length === 0,
     policyErrors,
     indexedFiatPriceAvailable,
     indicativeDexSpotAvailable,
-    metamaskFiatDisplayReady,
+    metamaskPrerequisitesReady,
+    metamaskFiatDisplayConfirmed,
     balanceDisplayReady: true,
     dexSpot: dex,
     blockers: Array.from(new Set(blockers)),
