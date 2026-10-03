@@ -308,10 +308,15 @@ Useful read-only commands:
 ```bash
 npm run market:supply:validate
 npm run market:supply:capture -- --out evidence/market/ctg-supply-snapshot.json
+npm run market:price:validate
+npm run market:price:readiness
+POLYGON_RPC_URL=... npm run market:pair:inspect -- --out evidence/market/ctg-market-observation.json
 npm run market:readiness
 ```
 
-The supply capture command loads no signer and submits no transaction. `market:readiness` is expected to return a blocked/non-zero result while evidence gates remain incomplete.
+MetaMask/price readiness is documented in [`docs/METAMASK_PRICE_READINESS.md`](./docs/METAMASK_PRICE_READINESS.md). The historical QuickSwap reference is kept only as an unverified candidate until the read-only Polygon inspector confirms it. Provider mappings remain null until independently verified.
+
+The supply and market-capture commands load no signer and submit no transaction. `market:readiness` is expected to remain blocked while governance, Accounting remediation, supply reconciliation, canonical market and compliance/security evidence are incomplete.
 
 ## Disclaimer
 
