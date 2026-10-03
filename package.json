@@ -79,7 +79,10 @@
     "market:supply:capture": "hardhat run scripts/market/capture-supply-snapshot.js --network polygon",
     "market:readiness": "node scripts/market/readiness-report.js",
     "certify:manual": "node scripts/tooling/manual-certification.js",
-    "certify:manual:offline": "node scripts/tooling/manual-certification.js --offline"
+    "certify:manual:offline": "node scripts/tooling/manual-certification.js --offline",
+    "accounting:fingerprint": "hardhat run scripts/governance/accounting-candidate-fingerprint.js --network hardhat",
+    "accounting:certify:local": "node scripts/governance/certify-accounting-local.js",
+    "accounting:certify:fork": "node scripts/governance/certify-accounting-local.js --with-fork"
   },
   "keywords": [
     "ctg",
