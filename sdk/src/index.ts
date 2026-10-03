@@ -1,5 +1,15 @@
 import { ethers, Contract, Provider, Signer, TransactionResponse } from 'ethers';
 
+export const CTG_POLYGON_MAINNET = Object.freeze({
+  name: 'CTG One',
+  symbol: 'CTG',
+  chainId: 137,
+  contractAddress: '0xe4200d6beD0DB8E720Cbb840c572182676515132',
+  decimals: 18,
+  pricingPolicy: 'market-derived-only',
+  staticFiatPrice: null
+} as const);
+
 // ABI (can be generated from contract)
 const CTG_ONE_ABI = [
   "function balanceOf(address account) view returns (uint256)",
