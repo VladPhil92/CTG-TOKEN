@@ -24,5 +24,21 @@
   "lastPolicyUpdate": "2026-10-03",
   "supplyAuthority": "deployments/polygon-supply-policy.json",
   "circulatingSupply": null,
-  "circulatingSupplyStatus": "classification-pending"
+  "circulatingSupplyStatus": "classification-pending",
+  "governanceReadiness": {
+    "status": "pending",
+    "evidence": null,
+    "reviewedAt": null
+  },
+  "securityReview": {
+    "status": "pending",
+    "evidence": null,
+    "reviewedAt": null
+  },
+  "complianceReview": {
+    "status": "pending",
+    "evidence": null,
+    "reviewedAt": null
+  },
+  "publicMarketPromotion": "blocked"
 }
