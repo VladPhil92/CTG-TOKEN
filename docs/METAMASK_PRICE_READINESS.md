@@ -24,7 +24,8 @@ The repository controls only the left side of that path. It cannot force MetaMas
 - Canonical market: not yet live-verified in the registry.
 - CoinGecko mapping: not yet approved/recorded.
 - GeckoTerminal mapping: not yet approved/recorded.
-- MetaMask fiat-display readiness: **not ready**.
+- MetaMask price prerequisites: **not ready**.
+- MetaMask fiat-display confirmation: **not verified**.
 - Token balance display: available independently of fiat price.
 
 ## Commands
@@ -98,7 +99,8 @@ Therefore project status must distinguish:
 
 - `indicativeDexSpotAvailable`
 - `indexedFiatPriceAvailable`
-- `metamaskFiatDisplayReady`
+- `metamaskPrerequisitesReady`
+- `metamaskFiatDisplayConfirmed`
 
 These are not equivalent.
 
