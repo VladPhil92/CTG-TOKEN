@@ -95,7 +95,7 @@ npm run foundry:test
 npm run assurance:local
 ```
 
-`npm run assurance:local` performs the principal repository checks without requiring GitHub Actions.
+`npm run assurance:local` performs the principal repository checks without requiring GitHub Actions. When Actions is unavailable because of billing/quota/runner conditions, `npm run certify:manual` generates a reproducible JSON evidence bundle from a clean local checkout. See [`docs/MANUAL_CERTIFICATION.md`](./docs/MANUAL_CERTIFICATION.md).
 
 ### Compatibility lane — Hardhat 3
 
@@ -136,7 +136,7 @@ A root-toolchain cutover is allowed only after runtime parity, storage-layout va
 
 ## Actions budget policy
 
-GitHub Actions is no longer the continuous development engine for this private repository.
+GitHub Actions is no longer the only continuous-development gate for this private repository. Local/manual certification is an explicit fallback for engineering continuity, while protected production merges and on-chain execution remain independently gated.
 
 `.github/workflows/ci-cd.yml`, the governance evidence workflow and mainnet readiness workflow are manually triggered with `workflow_dispatch`. Routine commits and pull requests do not automatically spend Actions budget.
 

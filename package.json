@@ -77,7 +77,9 @@
     "market:validate": "node scripts/market/validate-market-registry.js",
     "market:supply:validate": "node scripts/market/validate-supply-policy.js",
     "market:supply:capture": "hardhat run scripts/market/capture-supply-snapshot.js --network polygon",
-    "market:readiness": "node scripts/market/readiness-report.js"
+    "market:readiness": "node scripts/market/readiness-report.js",
+    "certify:manual": "node scripts/tooling/manual-certification.js",
+    "certify:manual:offline": "node scripts/tooling/manual-certification.js --offline"
   },
   "keywords": [
     "ctg",
