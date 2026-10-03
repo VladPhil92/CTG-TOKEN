@@ -43,11 +43,18 @@ const output = {
   dexIndexer: providers.providers.geckoterminal,
   readiness,
   metamask: {
-    fiatDisplayReady: readiness.metamaskFiatDisplayReady,
-    status: readiness.metamaskFiatDisplayReady ? "provider-mapped" : "not-ready",
-    note: readiness.metamaskFiatDisplayReady
-      ? "An independently indexed mapping is active in the project registry; wallet display still depends on MetaMask/provider ingestion."
-      : "CTG balance can be shown, but the project must not claim MetaMask fiat-price readiness yet."
+    prerequisitesReady: readiness.metamaskPrerequisitesReady,
+    fiatDisplayConfirmed: readiness.metamaskFiatDisplayConfirmed,
+    status: readiness.metamaskFiatDisplayConfirmed
+      ? "verified-visible"
+      : readiness.metamaskPrerequisitesReady
+        ? "provider-ready-wallet-unconfirmed"
+        : "not-ready",
+    note: readiness.metamaskFiatDisplayConfirmed
+      ? "Fiat visibility has been explicitly verified against the canonical CTG contract."
+      : readiness.metamaskPrerequisitesReady
+        ? "Indexed market data is ready, but MetaMask visibility has not yet been explicitly verified."
+        : "CTG balance can be shown, but indexed price prerequisites are incomplete."
   },
   transactionSubmitted: false,
   signerLoaded: false
@@ -55,6 +62,6 @@ const output = {
 
 process.stdout.write(JSON.stringify(output, null, 2) + "\n");
 
-if (process.argv.includes("--require-metamask-ready") && !readiness.metamaskFiatDisplayReady) {
+if (process.argv.includes("--require-metamask-ready") && !readiness.metamaskFiatDisplayConfirmed) {
   process.exitCode = 2;
 }
