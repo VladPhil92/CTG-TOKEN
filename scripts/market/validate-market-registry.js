@@ -48,8 +48,13 @@ for (const gateName of ["governanceReadiness", "securityReview", "complianceRevi
   }
 }
 
+const accountingStatus = deployment.ecosystem?.CTGAccounting?.implementationStatus || "";
+const criticalAccountingRemediated =
+  !/exploitable today|pre-fix version|have NOT been deployed/i.test(accountingStatus);
+
 const structurallyReady =
-  market.circulatingSupplyStatus === "reconciled"
+  criticalAccountingRemediated
+  && market.circulatingSupplyStatus === "reconciled"
   && market.canonicalPair !== null
   && typeof market.marketDataAuthority === "string"
   && market.marketDataAuthority.length > 0
