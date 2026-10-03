@@ -166,6 +166,16 @@ Mainnet continuity takes priority over feature velocity.
 
 The live implementation is a known pre-fix build. Repository remediations must not be described as deployed until an explicitly governed upgrade is completed and verified on-chain.
 
+Actions-independent candidate certification is available with:
+
+```bash
+npm run accounting:certify:local
+# With Polygon fork evidence:
+POLYGON_RPC_URL=... RECORDER_ADDRESS=0x... npm run accounting:certify:fork
+```
+
+See [`docs/security/ACCOUNTING_LOCAL_CERTIFICATION.md`](./docs/security/ACCOUNTING_LOCAL_CERTIFICATION.md). Candidate certification never deploys or upgrades the Polygon proxy.
+
 ### CTGRewards — H6
 
 The unresolved priority is settlement integrity: cashback/points issuance must become booking-linked and idempotent rather than trusting a repeatable partner-reported amount. A verified live source/storage baseline is a prerequisite for preparing the UUPS candidate.
