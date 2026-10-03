@@ -18,7 +18,11 @@
   "notes": [
     "A canonical market pair must be live-verified before it is recorded here.",
     "No application may treat an internal planning scenario as a live market price.",
-    "No mainnet trade or liquidity transaction is authorized by this registry."
+    "No mainnet trade or liquidity transaction is authorized by this registry.",
+    "Circulating supply remains null until the tracked CTG-relevant addresses are classified and a block-pinned reconciliation snapshot is approved."
   ],
-  "lastPolicyUpdate": "2026-10-03"
+  "lastPolicyUpdate": "2026-10-03",
+  "supplyAuthority": "deployments/polygon-supply-policy.json",
+  "circulatingSupply": null,
+  "circulatingSupplyStatus": "classification-pending"
 }
