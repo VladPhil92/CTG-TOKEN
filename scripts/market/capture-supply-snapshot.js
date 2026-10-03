@@ -2,6 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { ethers } = require("hardhat");
 
 function argValue(flag) {
@@ -24,8 +25,13 @@ function pctString(part, total) {
 
 async function main() {
   const root = path.resolve(__dirname, "../..");
-  const deployment = JSON.parse(fs.readFileSync(path.join(root, "deployments/polygon-mainnet.json"), "utf8"));
-  const policy = JSON.parse(fs.readFileSync(path.join(root, "deployments/polygon-supply-policy.json"), "utf8"));
+  const deploymentPath = path.join(root, "deployments/polygon-mainnet.json");
+  const policyPath = path.join(root, "deployments/polygon-supply-policy.json");
+  const deploymentRaw = fs.readFileSync(deploymentPath, "utf8");
+  const policyRaw = fs.readFileSync(policyPath, "utf8");
+  const deployment = JSON.parse(deploymentRaw);
+  const policy = JSON.parse(policyRaw);
+  const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
 
   const network = await ethers.provider.getNetwork();
   const chainId = Number(network.chainId);
@@ -83,8 +89,14 @@ async function main() {
     (entry) => entry.treatment === "unknown" && BigInt(entry.balanceUnits) > 0n
   );
 
+  const approval = policy.reconciliationApproval;
   const classificationComplete = policy.status === "reconciled"
-    && balances.every((entry) => entry.treatment !== "unknown");
+    && policy.inventoryReview?.status === "approved"
+    && balances.every((entry) => entry.treatment !== "unknown")
+    && approval
+    && typeof approval.approvedBy === "string"
+    && typeof approval.approvedAt === "string"
+    && typeof approval.evidence === "string";
 
   const circulatingSupply = classificationComplete
     ? totalSupply - nonCirculatingUnits
@@ -94,6 +106,10 @@ async function main() {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     mode: "read-only",
+    sourceFingerprints: {
+      deploymentRegistrySha256: sha256(deploymentRaw),
+      supplyPolicySha256: sha256(policyRaw)
+    },
     network: deployment.network,
     chainId,
     blockNumber,
@@ -107,6 +123,8 @@ async function main() {
     },
     classification: {
       policyStatus: policy.status,
+      inventoryReviewStatus: policy.inventoryReview?.status || "missing",
+      reconciliationApproved: Boolean(policy.reconciliationApproval),
       complete: classificationComplete,
       circulatingSupplyUnits: circulatingSupply === null ? null : circulatingSupply.toString(),
       circulatingSupplyCtg: circulatingSupply === null ? null : formatUnitsExact(circulatingSupply, Number(decimals)),
