@@ -286,9 +286,22 @@ Explorer/source capture accepts `ETHERSCAN_API_KEY` or `POLYGONSCAN_API_KEY` thr
 CTG does not have a project-guaranteed fiat price. Production applications must not hard-code a CTG/USD value or invent a provider mapping. When a reliable market quote is unavailable, products should show the on-chain CTG balance without an artificial fiat valuation.
 
 Current market policy: [`docs/MARKET_HEALTH_POLICY.md`](./docs/MARKET_HEALTH_POLICY.md)  
-Machine-readable market registry: [`deployments/polygon-market.json`](./deployments/polygon-market.json)
+Supply reconciliation: [`docs/SUPPLY_RECONCILIATION.md`](./docs/SUPPLY_RECONCILIATION.md)  
+Public-market readiness gate: [`docs/MARKET_READINESS.md`](./docs/MARKET_READINESS.md)  
+Machine-readable market registry: [`deployments/polygon-market.json`](./deployments/polygon-market.json)  
+Supply classification authority: [`deployments/polygon-supply-policy.json`](./deployments/polygon-supply-policy.json)
 
-The market registry intentionally fails closed until a canonical market has been live-verified and documented. Market or liquidity work must preserve the canonical CTG token and existing holders.
+The market registry intentionally fails closed until supply classification, governance/security/compliance evidence, a canonical market, and a market-data authority are all documented. Market or liquidity work must preserve the canonical CTG token and existing holders.
+
+Useful read-only commands:
+
+```bash
+npm run market:supply:validate
+npm run market:supply:capture -- --out evidence/market/ctg-supply-snapshot.json
+npm run market:readiness
+```
+
+The supply capture command loads no signer and submits no transaction. `market:readiness` is expected to return a blocked/non-zero result while evidence gates remain incomplete.
 
 ## Disclaimer
 
