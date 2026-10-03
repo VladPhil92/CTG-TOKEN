@@ -10,37 +10,49 @@ npm install @ctg/ctg-one-sdk ethers
 
 ## Quick Start
 
+The SDK exports the canonical Polygon production identity so consumers do not need to duplicate token metadata:
+
 ```typescript
-import { CTGOneSDK } from '@ctg/ctg-one-sdk';
+import { CTGOneSDK, CTG_POLYGON_MAINNET } from '@ctg/ctg-one-sdk';
 import { ethers } from 'ethers';
 
-// Initialize with provider
 const provider = new ethers.BrowserProvider(window.ethereum);
+
 const sdk = new CTGOneSDK({
-  contractAddress: '0x8329BBC3C6bD08f7dcb6F2ee257D02658838a3fB',
-  provider: provider,
-  chainId: 80002 // Polygon Amoy
+  contractAddress: CTG_POLYGON_MAINNET.contractAddress,
+  provider,
+  chainId: CTG_POLYGON_MAINNET.chainId
 });
 
-// Get token info
 const info = await sdk.getTokenInfo();
 console.log(info);
-// { name: 'CTG One', symbol: 'CTG', decimals: 18, totalSupply: ..., paused: false }
 
-// Get balance
 const balance = await sdk.getFormattedBalance('0x...');
 console.log(`Balance: ${balance} CTG`);
+```
 
-// Transfer tokens
+The production identity is Polygon PoS chain `137`, contract
+`0xe4200d6beD0DB8E720Cbb840c572182676515132`.
+
+### Fiat-price rule
+
+The SDK intentionally exports **no static CTG/USD price**. `CTG_POLYGON_MAINNET.staticFiatPrice` is `null`.
+
+Applications should consume an independently indexed market price when a verified provider mapping exists, otherwise a clearly labeled fresh canonical DEX observation, otherwise display the CTG balance with **price unavailable**.
+
+For write operations, obtain a signer only after confirming the intended network and transaction:
+
+```typescript
 const signer = await provider.getSigner();
 const sdkWithSigner = new CTGOneSDK({
-  contractAddress: '0x8329BBC3C6bD08f7dcb6F2ee257D02658838a3fB',
-  provider: signer
+  contractAddress: CTG_POLYGON_MAINNET.contractAddress,
+  provider: signer,
+  chainId: CTG_POLYGON_MAINNET.chainId
 });
 
-const tx = await sdkWithSigner.transferFormatted('0x...recipient', '100');
-await tx.wait();
-console.log('Transfer complete!');
+// Example only: this sends a real Polygon transaction when executed.
+// const tx = await sdkWithSigner.transferFormatted('0x...recipient', '100');
+// await tx.wait();
 ```
 
 ## Features
