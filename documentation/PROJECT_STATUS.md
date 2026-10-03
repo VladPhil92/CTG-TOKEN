@@ -59,6 +59,14 @@ Key rules:
 
 Historical allocation tables are not treated as current commitments until reconciled against actual on-chain balances and treasury-controlled addresses.
 
+**Reconciliation tooling is now implemented, but reconciliation is not yet approved.** The canonical classification policy is `deployments/polygon-supply-policy.json`. Every tracked production address begins as `unknown`; circulating supply remains `null` until the address inventory is reviewed, each tracked balance is classified, and treasury/governance approval evidence is recorded.
+
+The block-pinned read-only capture command is:
+
+```bash
+npm run market:supply:capture -- --out evidence/market/ctg-supply-snapshot.json
+```
+
 Before broader public-market promotion, publish at least:
 
 - circulating supply;
@@ -71,7 +79,11 @@ Before broader public-market promotion, publish at least:
 
 ## Public-market readiness
 
-Current state: **UNDER CONSOLIDATION**
+Current state: **UNDER CONSOLIDATION / PROMOTION BLOCKED**
+
+A fail-closed readiness report is now implemented with `npm run market:readiness`. It does not authorize transactions; it prevents the project from treating one completed metric as sufficient market readiness.
+
+Current automated gates include canonical deployment, supply reconciliation, governance readiness, remediation of the live CTGAccounting critical pre-fix risk, security review, canonical market, market-data authority, and compliance review.
 
 Required evidence before broader market promotion:
 
