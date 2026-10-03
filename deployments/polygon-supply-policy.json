@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "network": "polygon",
+  "chainId": 137,
+  "token": {
+    "symbol": "CTG",
+    "address": "0xe4200d6beD0DB8E720Cbb840c572182676515132",
+    "decimals": 18
+  },
+  "classificationPolicy": {
+    "defaultTreatment": "unknown",
+    "allowedTreatments": [
+      "unknown",
+      "circulating",
+      "non-circulating"
+    ],
+    "authority": "treasury-governance-human-review",
+    "rule": "No protocol-controlled balance is excluded from circulating supply merely because CTG One controls or deployed the address. A non-circulating classification requires explicit evidence and approval."
+  },
+  "addresses": [
+    {
+      "address": "0x0c041d358f98c7059c1635d32a3e4b728cab6534",
+      "label": "Legacy deployer EOA",
+      "kind": "externally-owned-account",
+      "relationship": "deployer-and-current-privileged-operator",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x716c59fc3243085cb2cb44deb07772f2f9ed336c",
+      "label": "CTGOneGovernance Timelock",
+      "kind": "contract",
+      "relationship": "governance",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x4e27cfe6c68e1178f594c1bb641e28026ac22151",
+      "label": "CTGEmergencyController",
+      "kind": "contract",
+      "relationship": "emergency-control",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0xfc65eacf3d1226bae2eef82eed3981061f332d1b",
+      "label": "CTGAccounting",
+      "kind": "proxy-contract",
+      "relationship": "ecosystem-accounting",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x2a44d82c3c6cda9859039498669a803e544f0148",
+      "label": "CTGRewards",
+      "kind": "proxy-contract",
+      "relationship": "ecosystem-rewards",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x53c6549cc822cfbd1dc7e31119f78fce13bd75b8",
+      "label": "CTGStaking",
+      "kind": "proxy-contract",
+      "relationship": "ecosystem-staking",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x8a1190f69b2b232881bf94500b6d12023faded4f",
+      "label": "CTGBooking",
+      "kind": "proxy-contract",
+      "relationship": "ecosystem-booking",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x587b41cb32d4ca5a01cd9ac5ad1415275a7d5ef1",
+      "label": "CTGBuybackBurn",
+      "kind": "contract",
+      "relationship": "buyback-burn-unreviewed",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0xc8fd1ce724a3ca801df4a68e0066a8eed68cb500",
+      "label": "CTGOneV4 inactive implementation",
+      "kind": "implementation-contract",
+      "relationship": "inactive-upgrade-candidate",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0xe4200d6beD0DB8E720Cbb840c572182676515132",
+      "label": "CTG One canonical token proxy",
+      "kind": "proxy-contract",
+      "relationship": "canonical-token",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0xa8cf58cc55f8bf24f81c1c45b3c65bac82e1bef2",
+      "label": "CTGOneV3 active implementation",
+      "kind": "implementation-contract",
+      "relationship": "active-token-implementation",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x2a5dafb39685b154ab32d3b322c3db818cb21b9c",
+      "label": "CTGAccounting active implementation",
+      "kind": "implementation-contract",
+      "relationship": "active-accounting-implementation",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x7de8d4584c4ea991eae44bcd656ad3a026d1e7ad",
+      "label": "CTGRewards active implementation",
+      "kind": "implementation-contract",
+      "relationship": "active-rewards-implementation",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x60d28fbb601426ff022b192d4f493d580544d8c4",
+      "label": "CTGStaking active implementation",
+      "kind": "implementation-contract",
+      "relationship": "active-staking-implementation",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    },
+    {
+      "address": "0x90fadf2431f5e0f56c6c9a3a07927b5a416f8be5",
+      "label": "CTGBooking active implementation",
+      "kind": "implementation-contract",
+      "relationship": "active-booking-implementation",
+      "treatment": "unknown",
+      "classificationEvidence": null
+    }
+  ],
+  "status": "classification-pending",
+  "lastPolicyUpdate": "2026-10-03",
+  "inventoryReview": {
+    "status": "pending",
+    "evidence": null,
+    "rule": "Reconciled status requires an approved review confirming that the tracked address inventory covers all known CTG-controlled custody and production addresses relevant to circulating-supply classification."
+  },
+  "reconciliationApproval": null
+}

@@ -74,7 +74,10 @@
     "hardhat3:prepare-token-remediation": "npm --prefix toolchains/hardhat3 run prepare:token-remediation --",
     "audit:deps": "npm audit --omit=dev",
     "audit:deps:all": "npm audit",
-    "market:validate": "node scripts/market/validate-market-registry.js"
+    "market:validate": "node scripts/market/validate-market-registry.js",
+    "market:supply:validate": "node scripts/market/validate-supply-policy.js",
+    "market:supply:capture": "hardhat run scripts/market/capture-supply-snapshot.js --network polygon",
+    "market:readiness": "node scripts/market/readiness-report.js"
   },
   "keywords": [
     "ctg",

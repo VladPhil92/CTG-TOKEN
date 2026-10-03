@@ -4,6 +4,7 @@ const { spawnSync } = require("child_process");
 
 const steps = [
   ["Market registry policy", "npm", ["run", "market:validate"]],
+  ["Supply classification policy", "npm", ["run", "market:supply:validate"]],
   ["Production dependency audit", "npm", ["audit", "--omit=dev", "--audit-level=high"]],
   ["JavaScript and Solidity lint", "npm", ["run", "lint"]],
   ["Hardhat 3 migration preflight", "npm", ["run", "hardhat3:preflight"]],
