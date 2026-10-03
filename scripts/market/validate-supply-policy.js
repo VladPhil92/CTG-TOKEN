@@ -2,8 +2,6 @@
 
 const fs = require("fs");
 const path = require("path");
-const { getAddress } = require("ethers");
-
 const root = path.resolve(__dirname, "../..");
 const deployment = JSON.parse(fs.readFileSync(path.join(root, "deployments/polygon-mainnet.json"), "utf8"));
 const policy = JSON.parse(fs.readFileSync(path.join(root, "deployments/polygon-supply-policy.json"), "utf8"));
@@ -13,7 +11,10 @@ function assert(condition, message) {
 }
 
 function canonical(address) {
-  return getAddress(address).toLowerCase();
+  if (typeof address !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(address)) {
+    throw new Error(`Invalid EVM address in supply policy: ${address}`);
+  }
+  return address.toLowerCase();
 }
 
 function collectRequiredProductionAddresses(registry) {
