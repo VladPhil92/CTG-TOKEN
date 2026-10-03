@@ -95,8 +95,11 @@ async function main() {
     && balances.every((entry) => entry.treatment !== "unknown")
     && approval
     && typeof approval.approvedBy === "string"
+    && approval.approvedBy.trim().length > 0
     && typeof approval.approvedAt === "string"
-    && typeof approval.evidence === "string";
+    && !Number.isNaN(Date.parse(approval.approvedAt))
+    && typeof approval.evidence === "string"
+    && approval.evidence.trim().length >= 12;
 
   const circulatingSupply = classificationComplete
     ? totalSupply - nonCirculatingUnits
