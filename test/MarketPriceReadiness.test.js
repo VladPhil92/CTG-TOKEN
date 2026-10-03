@@ -14,7 +14,7 @@ describe("CTG market price readiness", function () {
     expect(result.policyValid).to.equal(true);
     expect(result.indicativeDexSpotAvailable).to.equal(false);
     expect(result.indexedFiatPriceAvailable).to.equal(false);
-    expect(result.metamaskFiatDisplayReady).to.equal(false);
+    expect(result.metamaskFiatDisplayConfirmed).to.equal(false);
     expect(result.displayRule).to.equal("show-token-balance-with-price-unavailable");
   });
 
@@ -41,11 +41,11 @@ describe("CTG market price readiness", function () {
 
     expect(result.indicativeDexSpotAvailable).to.equal(true);
     expect(result.indexedFiatPriceAvailable).to.equal(false);
-    expect(result.metamaskFiatDisplayReady).to.equal(false);
+    expect(result.metamaskFiatDisplayConfirmed).to.equal(false);
     expect(result.displayRule).to.equal("show-dex-spot-as-indicative-only");
   });
 
-  it("requires an active provider mapping to the canonical token for MetaMask readiness", function () {
+  it("treats active indexed mapping as a prerequisite, not confirmed MetaMask visibility", function () {
     const providers = structuredClone(providersBase);
     providers.providers.coingecko = {
       status: "active",
@@ -62,8 +62,36 @@ describe("CTG market price readiness", function () {
     });
 
     expect(result.indexedFiatPriceAvailable).to.equal(true);
-    expect(result.metamaskFiatDisplayReady).to.equal(true);
+    expect(result.metamaskPrerequisitesReady).to.equal(true);
+    expect(result.metamaskFiatDisplayConfirmed).to.equal(false);
     expect(result.displayRule).to.equal("use-indexed-provider");
+  });
+
+  it("requires explicit wallet visibility evidence before confirming MetaMask fiat display", function () {
+    const providers = structuredClone(providersBase);
+    providers.providers.coingecko = {
+      status: "active",
+      providerId: "ctg-one-example",
+      tokenContract: marketBase.token.address,
+      lastVerifiedAt: "2026-10-03T21:55:00Z",
+      role: "indexed-market-data"
+    };
+    providers.providers.metamask = {
+      status: "verified-visible",
+      providerId: null,
+      tokenContract: marketBase.token.address,
+      lastVerifiedAt: "2026-10-03T21:58:00Z",
+      role: "wallet-display"
+    };
+
+    const result = evaluatePriceReadiness({
+      market: structuredClone(marketBase),
+      providers,
+      nowMs: Date.parse("2026-10-03T22:00:00Z")
+    });
+
+    expect(result.metamaskPrerequisitesReady).to.equal(true);
+    expect(result.metamaskFiatDisplayConfirmed).to.equal(true);
   });
 
   it("never treats a planning scenario as a price source", function () {
@@ -77,6 +105,6 @@ describe("CTG market price readiness", function () {
 
     expect(result.indexedFiatPriceAvailable).to.equal(false);
     expect(result.indicativeDexSpotAvailable).to.equal(false);
-    expect(result.metamaskFiatDisplayReady).to.equal(false);
+    expect(result.metamaskFiatDisplayConfirmed).to.equal(false);
   });
 });
