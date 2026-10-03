@@ -39,6 +39,28 @@ if (market.circulatingSupplyStatus !== "reconciled") {
   assert(typeof market.circulatingSupply === "string" && market.circulatingSupply.length > 0, "Reconciled market registry requires circulatingSupply");
 }
 
+for (const gateName of ["governanceReadiness", "securityReview", "complianceReview"]) {
+  const gate = market[gateName];
+  assert(gate && ["pending", "approved"].includes(gate.status), `${gateName}.status must be pending or approved`);
+  if (gate.status === "approved") {
+    assert(typeof gate.evidence === "string" && gate.evidence.trim().length >= 12, `${gateName} approval requires evidence`);
+    assert(typeof gate.reviewedAt === "string" && !Number.isNaN(Date.parse(gate.reviewedAt)), `${gateName} approval requires reviewedAt`);
+  }
+}
+
+const structurallyReady =
+  market.circulatingSupplyStatus === "reconciled"
+  && market.canonicalPair !== null
+  && typeof market.marketDataAuthority === "string"
+  && market.marketDataAuthority.length > 0
+  && market.governanceReadiness.status === "approved"
+  && market.securityReview.status === "approved"
+  && market.complianceReview.status === "approved";
+
+if (!structurallyReady) {
+  assert(market.publicMarketPromotion === "blocked", "Public market promotion must remain blocked while required market evidence is incomplete");
+}
+
 if (market.canonicalPair !== null) {
   assert(/^0x[0-9a-fA-F]{40}$/.test(market.canonicalPair), "Canonical pair must be a valid EVM address");
   assert(typeof market.quoteAsset === "string" && market.quoteAsset.length > 0, "Canonical pair requires a quote asset");
