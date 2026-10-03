@@ -28,7 +28,7 @@ assert(providers.observationPolicy.allowPlanningScenarioAsPrice === false, "Plan
 assert(Number(providers.observationPolicy.maxDexObservationAgeSeconds) > 0, "DEX observation max age must be positive");
 
 for (const [name, provider] of Object.entries(providers.providers || {})) {
-  assert(["unmapped", "active", "provider-dependent"].includes(provider.status), `Unsupported provider status: ${name}`);
+  assert(["unmapped", "active", "provider-dependent", "verified-visible"].includes(provider.status), `Unsupported provider status: ${name}`);
 
   if (provider.status === "active") {
     assert(typeof provider.providerId === "string" && provider.providerId.trim().length > 0, `${name} active mapping requires providerId`);
@@ -39,6 +39,13 @@ for (const [name, provider] of Object.entries(providers.providers || {})) {
 
   if (provider.status === "unmapped") {
     assert(provider.providerId === null, `${name} unmapped providerId must remain null`);
+  }
+
+  if (provider.status === "verified-visible") {
+    assert(name === "metamask", "verified-visible is reserved for wallet-display verification");
+    assert(validAddress(provider.tokenContract), "MetaMask verification requires canonical tokenContract");
+    assert(provider.tokenContract.toLowerCase() === canonicalToken, "MetaMask verification must reference canonical CTG");
+    assert(typeof provider.lastVerifiedAt === "string" && !Number.isNaN(Date.parse(provider.lastVerifiedAt)), "MetaMask verification requires lastVerifiedAt");
   }
 }
 
