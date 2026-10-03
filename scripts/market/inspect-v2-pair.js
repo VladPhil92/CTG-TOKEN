@@ -39,9 +39,10 @@ function requireAddress(value, label) {
   return ethers.getAddress(value);
 }
 
-async function tokenMeta(provider, address) {
+async function tokenMeta(provider, address, blockNumber) {
   const token = new ethers.Contract(address, TOKEN_ABI, provider);
-  const [symbol, decimals] = await Promise.all([token.symbol(), token.decimals()]);
+  const call = { blockTag: blockNumber };
+  const [symbol, decimals] = await Promise.all([token.symbol(call), token.decimals(call)]);
   return { address: ethers.getAddress(address), symbol, decimals: Number(decimals) };
 }
 
@@ -84,8 +85,8 @@ async function main() {
   ]);
 
   const [token0, token1] = await Promise.all([
-    tokenMeta(provider, token0Address),
-    tokenMeta(provider, token1Address)
+    tokenMeta(provider, token0Address, blockNumber),
+    tokenMeta(provider, token1Address, blockNumber)
   ]);
 
   const canonicalCtg = deployment.token.address.toLowerCase();
