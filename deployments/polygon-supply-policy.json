@@ -145,5 +145,6 @@
     "status": "pending",
     "evidence": null,
     "rule": "Reconciled status requires an approved review confirming that the tracked address inventory covers all known CTG-controlled custody and production addresses relevant to circulating-supply classification."
-  }
+  },
+  "reconciliationApproval": null
 }
