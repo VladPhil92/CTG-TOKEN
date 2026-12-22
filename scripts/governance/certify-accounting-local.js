@@ -88,7 +88,7 @@ function main() {
   }
 
   const requiredPassed = steps.every((step) => step.passed);
-  const cleanTree = status.stdout.trim().length === 0;
+  const cleanTree = status.stdoutTail.trim().length === 0;
   const candidateCertified = requiredPassed;
   const mainnetExecutionReady =
     candidateCertified && cleanTree && forkRequested && forkExecuted && !forkReason;

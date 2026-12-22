@@ -46,3 +46,6 @@ governance-operational-plan.json
 ctg-accounting-upgrade-plan.json
 ctg-accounting-fork-simulation.json
 governance-readiness-report.json
+
+# Generated local certification evidence
+evidence/
