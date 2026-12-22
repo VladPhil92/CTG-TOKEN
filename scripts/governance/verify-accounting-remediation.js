@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
-const { ethers, network, upgrades, artifacts } = require("hardhat");
+const { ethers, network, upgrades } = require("hardhat");
+const { expectedRuntimeBytecode } = require("./runtime-bytecode");
 const { ROLE_NAMES, roleHash, normalizeAddress, validateRegistry } = require("./convergence-plan");
 
 const EXPECTED_CHAIN_ID = 137;
@@ -88,9 +89,8 @@ async function main() {
     );
 
     if (candidateCode !== "0x") {
-      const artifact = await artifacts.readArtifact("CTGAccounting");
       candidateCodeHash = ethers.keccak256(candidateCode);
-      localRuntimeHash = ethers.keccak256(artifact.deployedBytecode);
+      localRuntimeHash = ethers.keccak256(await expectedRuntimeBytecode("CTGAccounting", candidate));
       addFinding(
         findings,
         candidateCodeHash === localRuntimeHash,
