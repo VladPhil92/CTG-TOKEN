@@ -66,7 +66,7 @@ const report = {
   generatedAt: new Date().toISOString(),
   status: "CERTIFIED",
   scope: "Hardhat 3 deterministic build/test/storage-parity and operational safety lane",
-  dependencyPolicy: "Exact dependency graph is regenerated under pinned Node/npm and must match the committed SHA-256 attestation before npm ci is allowed.",
+  dependencyPolicy: "The reviewed package-lock.json is committed and must match the committed SHA-256 attestation before npm ci is allowed.",
   safety: {
     polygonSigningAllowed: false,
     amoySigningAllowedDuringCertification: false,

@@ -94,11 +94,30 @@ The production target is:
 
 Run the read-only verifier after execution. A failed postcondition means the migration is not complete and the next privileged change must not proceed.
 
-## Phase 3 — CTGAccounting security upgrade preparation
+## Phase 3 — operational roles, recipients and auxiliary contracts
+
+Phases 1 and 2 do not move operational roles, payment recipients, the auxiliary contracts or asset custody. Run this phase only after the Phase 2 verifier passes.
+
+1. Rehearse the complete cutover on a disposable fork (needs an RPC that serves forking):
+
+   `POLYGON_RPC_URL=... SAFE_ADDRESS=0x... npm run governance:simulate-cutover`
+
+2. Read `transferFeePercentage()` on the token, then generate the plan:
+
+   `npm run governance:plan-operational -- --safe 0xSAFE --fee-bps <current fee>`
+
+3. The Safe schedules `phase3OperationalRolesToSafe.schedule`, waits 48 hours and executes it.
+4. The deployer sends the `auxiliaryDirectTransactions.grants` (CTGEmergencyController, CTGBuybackBurn). Confirm on-chain that the Safe holds them, then send the `revocations` in order. These are not delayed by the Timelock.
+5. Move CTG and the QuickSwap LP tokens to the Safe (send a small amount first).
+6. Verify: `SAFE_ADDRESS=0x... npm run governance:verify-operational`
+
+The plan uses the live interfaces, which differ from `contracts/` for Staking (`updateTreasuryWallet`, `STAKING_MANAGER_ROLE`) and Booking (`updatePlatformWallet`). It does not change the CTGBuybackBurn treasury, which must be identified before that contract is used. The verifier checks the deployer and the Safe only; other role holders must be reviewed from on-chain events.
+
+## Phase 4 — CTGAccounting security upgrade preparation
 
 The live CTGAccounting implementation is the confirmed pre-fix implementation with the unauthenticated `recordTransaction()` path and synthetic $1 fallback. The repository implementation fixes those issues and adds `migrateRecorderRoleAndOracleAge(address)` as a one-time `reinitializer(2)` migration.
 
-Do **not** perform this upgrade until Phases 1 and 2 are complete.
+Do **not** perform this upgrade until Phases 1, 2 and 3 are complete.
 
 Before mainnet execution:
 

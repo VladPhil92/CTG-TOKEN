@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
-const { ethers, network, upgrades, artifacts } = require("hardhat");
+const { ethers, network, upgrades } = require("hardhat");
+const { expectedRuntimeBytecode } = require("./runtime-bytecode");
 const { roleHash, ROLE_NAMES, normalizeAddress, validateRegistry } = require("./convergence-plan");
 
 async function snapshotAccounting(accounting) {
@@ -52,6 +53,9 @@ async function main() {
     method: "hardhat_reset",
     params: [{ forking: { jsonRpcUrl: rpcUrl } }],
   });
+  // Hardhat has no hardfork history for chain 137, so calls against the fork
+  // block itself fail. Mine locally before reading state.
+  await network.provider.send("hardhat_mine", ["0x2"]);
 
   // The Timelock is already DEFAULT_ADMIN_ROLE on the live Accounting proxy.
   // Impersonation reproduces target calls on a disposable fork without exposing
@@ -91,9 +95,8 @@ async function main() {
   await newImplementationContract.waitForDeployment();
   const newImplementation = await newImplementationContract.getAddress();
 
-  const artifact = await artifacts.readArtifact("CTGAccounting");
   const deployedCode = await ethers.provider.getCode(newImplementation);
-  const localRuntimeHash = ethers.keccak256(artifact.deployedBytecode);
+  const localRuntimeHash = ethers.keccak256(await expectedRuntimeBytecode("CTGAccounting", newImplementation));
   const deployedRuntimeHash = ethers.keccak256(deployedCode);
   if (localRuntimeHash !== deployedRuntimeHash) {
     throw new Error("Fork implementation runtime bytecode does not match the compiled CTGAccounting artifact.");

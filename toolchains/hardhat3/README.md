@@ -23,17 +23,18 @@ OpenZeppelin Contracts are deliberately held at the repository's current 5.4 gen
 
 ## Dependency reproducibility
 
-`dependency-lock.sha256` commits the SHA-256 fingerprint of the exact `package-lock.json` dependency graph certified by CI.
+The reviewed `package-lock.json` is committed, and `dependency-lock.sha256` holds its SHA-256 fingerprint.
 
 `npm run install:attested` performs the following sequence:
 
-1. regenerates `package-lock.json` from the exact pinned direct dependencies;
-2. hashes the generated lockfile;
-3. refuses to proceed unless the hash matches `dependency-lock.sha256`;
-4. removes any existing `node_modules`;
-5. performs a clean `npm ci --ignore-scripts` install.
+1. hashes the committed lockfile;
+2. refuses to proceed unless the hash matches `dependency-lock.sha256`;
+3. removes any existing `node_modules`;
+4. performs a clean `npm ci --ignore-scripts` install.
 
-This makes dependency drift a hard failure while keeping the generated lockfile as certification evidence. Both GitHub-hosted and self-hosted verification use the same installer.
+Newly published transitive versions therefore cannot change the graph. Both GitHub-hosted and self-hosted verification use the same installer.
+
+To update dependencies, run `npm install --package-lock-only --ignore-scripts`, review the lockfile diff with `npm audit` and `npm audit signatures`, and commit the lockfile and its new hash together.
 
 ## Source integrity
 
