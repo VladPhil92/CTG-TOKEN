@@ -36,12 +36,15 @@ if (!/^[0-9a-f]{64}$/.test(expected || "")) {
   fail("dependency-lock.sha256 does not contain a valid SHA-256 digest");
 }
 
-fs.rmSync(lockPath, { force: true });
-runNpm(["install", "--package-lock-only", "--ignore-scripts"]);
+// The reviewed lockfile is committed. Re-resolving here would let newly published
+// transitive versions change the graph without any change to this repository.
+if (!fs.existsSync(lockPath)) {
+  fail("package-lock.json is missing");
+}
 
 const actual = crypto.createHash("sha256").update(fs.readFileSync(lockPath)).digest("hex");
 if (actual !== expected) {
-  fail(`resolved package-lock differs from certified graph: expected ${expected}, got ${actual}`);
+  fail(`committed package-lock differs from certified graph: expected ${expected}, got ${actual}`);
 }
 
 fs.rmSync(nodeModulesPath, { recursive: true, force: true });

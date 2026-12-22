@@ -25,6 +25,7 @@
     },
     "geckoterminal": {
       "status": "unmapped",
+      "providerId": null,
       "networkId": "polygon_pos",
       "poolAddress": null,
       "tokenContract": null,

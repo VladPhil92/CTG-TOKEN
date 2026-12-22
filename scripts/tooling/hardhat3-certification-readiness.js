@@ -23,7 +23,6 @@ assert(
 
 const installer = read("toolchains/hardhat3/scripts/install-attested-dependencies.mjs");
 for (const required of [
-  '"install", "--package-lock-only", "--ignore-scripts"',
   'createHash("sha256")',
   '"ci", "--ignore-scripts"',
   "dependency-lock.sha256",
@@ -32,6 +31,9 @@ for (const required of [
 }
 assert(installer.indexOf("actual !== expected") < installer.indexOf('"ci", "--ignore-scripts"'),
   "Dependency hash must be validated before npm ci executes.");
+
+assert(!installer.includes("--package-lock-only"), "Attested installer must not re-resolve dependencies.");
+assert(fs.existsSync(path.join(root, "toolchains/hardhat3/package-lock.json")), "Reviewed lane package-lock.json must be committed.");
 
 const workflow = read(".github/workflows/hardhat3-production-certification.yml");
 assert(workflow.includes("runs-on: ubuntu-latest"), "Certification must be runnable on GitHub-hosted compute.");
