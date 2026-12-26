@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compra de CTG One</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    input[type=text] { font-size: 1.1rem; padding: .5rem; width: 100%; box-sizing: border-box; }
+    button { font-size: 1rem; padding: .6rem 1rem; margin-top: .75rem; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .aviso { border-left: 4px solid #c77700; padding-left: .75rem; font-size: .9rem; }
+    #estado { margin-top: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Comprar CTG One</h1>
+  <p id="prueba" class="aviso" hidden><strong>Red de prueba.</strong> Estos tokens no tienen ningún valor. No envíe dinero real.</p>
+  <div class="aviso">
+    <p>El precio es un <strong>precio de venta</strong>, no un precio de mercado. No se promete rentabilidad ni recompra.</p>
+    <p>Vender CTG después depende de la liquidez disponible, que es limitada. Puede perder el dinero invertido.</p>
+  </div>
+  <button id="conectar" type="button">Conectar wallet</button>
+  <section id="venta" hidden>
+    <dl>
+      <dt>Precio</dt><dd id="precio"></dd>
+      <dt>Disponible</dt><dd id="inventario"></dd>
+      <dt>Su cupo</dt><dd id="cupo"></dd>
+      <dt>Contrato</dt><dd><a id="contrato" target="_blank" rel="noopener"></a></dd>
+    </dl>
+    <label for="monto">Monto en USDC</label>
+    <input id="monto" type="text" inputmode="decimal" autocomplete="off" placeholder="10">
+    <p id="recibe"></p>
+    <label><input id="acepto" type="checkbox"> Leí los avisos y acepto los <a id="terminos" target="_blank" rel="noopener">términos de la venta</a>.</label><br>
+    <button id="comprar" type="button" disabled>Comprar</button>
+  </section>
+  <p id="estado" role="status"></p>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.15.0/dist/ethers.umd.min.js" integrity="sha384-OwtfwhPoP4aGLIw192UbPWjNbSkb7AllEbIhEJ01Yp8MxhNLLNUMA+DSjh6Zct05" crossorigin="anonymous"></script>
+  <script src="config.js"></script>
+  <script src="sale.js"></script>
+</body>
+</html>
