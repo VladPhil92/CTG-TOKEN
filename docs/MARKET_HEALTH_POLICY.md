@@ -24,6 +24,8 @@ A displayed fiat value must come from a verifiable market or independent price p
 
 Internal valuation scenarios may be used for planning, but they are not market prices, guarantees, forecasts, or expected returns.
 
+A primary sale contract may set an **offer price**: the amount the project asks for CTG it sells. It must be labeled as such, is never a market price, valuation or price feed, and guarantees no resale value. See [`PRIMARY_SALE.md`](./PRIMARY_SALE.md).
+
 ## Liquidity policy
 
 Liquidity exists to support orderly price discovery and usability, not to manufacture a valuation.
