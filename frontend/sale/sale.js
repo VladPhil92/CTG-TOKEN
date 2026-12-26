@@ -37,6 +37,8 @@
 
   let account, sale, usdc, ctg, price, busy = false;
 
+  if (config.chainId !== 137) $("prueba").hidden = false;
+
   // Selling requires both a reviewed contract and published sale terms.
   if (!config.saleAddress || !config.termsUrl) {
     $("conectar").disabled = true;
@@ -79,7 +81,19 @@
   async function ensureNetwork() {
     const chainId = `0x${config.chainId.toString(16)}`;
     if ((await window.ethereum.request({ method: "eth_chainId" })).toLowerCase() === chainId) return;
-    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
+    try {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
+    } catch (error) {
+      // 4902: the wallet does not know this network yet.
+      if (error.code !== 4902) throw error;
+      await window.ethereum.request({
+        method: "wallet_addEthereumChain",
+        params: [{
+          chainId, chainName: config.chainName, rpcUrls: [config.rpcUrl], blockExplorerUrls: [config.explorer],
+          nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 }
+        }]
+      });
+    }
   }
 
   async function load() {

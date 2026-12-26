@@ -36,6 +36,10 @@ async function main() {
   await (await token.transfer(sale.target, ethers.parseEther("350000"))).wait();
   await (await usdc.mint(buyer, ethers.parseUnits("1000", 6))).wait();
   await (await sale.unpause()).wait();
+  // Give the buyer test gas so only the deployer address needs the faucet.
+  if (buyer !== deployer.address && (await ethers.provider.getBalance(buyer)) < ethers.parseEther("0.05")) {
+    await (await deployer.sendTransaction({ to: buyer, value: ethers.parseEther("0.1") })).wait();
+  }
 
   console.log(JSON.stringify({ saleAddress: sale.target, ctgAddress: token.target, usdcAddress: usdc.target, buyer }));
 }
