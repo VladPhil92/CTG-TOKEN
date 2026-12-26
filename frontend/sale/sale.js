@@ -69,6 +69,8 @@
       sale.terms(), sale.paused(), sale.allowed(account), sale.contributed(account),
       sale.totalRaised(), sale.runner.provider.getBlock("latest")
     ]);
+    // The amount was worked out from the price on screen; never charge at a different one.
+    if (terms.price !== price) return "CostAboveMaximum";
     if (paused) return "EnforcedPause";
     if (block.timestamp < terms.startTime || block.timestamp >= terms.endTime) return "SaleClosed";
     if (!isAllowed) return "BuyerNotVerified";
@@ -144,7 +146,10 @@
       await ensureNetwork();
       const cost = await sale.quote(amount);
       const reason = await rejection(cost);
-      if (reason) return say(messages[reason]);
+      if (reason) {
+        await load();
+        return say(messages[reason]);
+      }
       if ((await usdc.balanceOf(account)) < cost) return say("No tiene suficiente USDC.");
       if ((await usdc.allowance(account, config.saleAddress)) < cost) {
         say("Paso 1 de 2: autorice el USDC en su wallet.");
