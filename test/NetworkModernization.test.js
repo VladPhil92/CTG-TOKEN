@@ -10,7 +10,7 @@ describe("Polygon network modernization", function () {
   it("uses current Polygon PoS and Amoy RPC defaults", function () {
     const config = read("hardhat.config.js");
     expect(config).to.include('const POLYGON_MAINNET_RPC = "https://polygon.drpc.org"');
-    expect(config).to.include('const POLYGON_AMOY_RPC = "https://polygon-amoy.drpc.org"');
+    expect(config).to.include('const POLYGON_AMOY_RPC = "https://polygon-amoy-bor-rpc.publicnode.com"');
     expect(config).to.include("chainId: 137");
     expect(config).to.include("chainId: 80002");
     expect(config).not.to.match(/\bmumbai\s*:/i);
