@@ -11,7 +11,7 @@ const NETWORKS = {
     name: "Polygon Amoy",
     chainId: 80002,
     gasToken: "POL",
-    rpcUrl: process.env.AMOY_RPC_URL || "https://polygon-amoy.drpc.org",
+    rpcUrl: process.env.AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com",
   },
 };
 

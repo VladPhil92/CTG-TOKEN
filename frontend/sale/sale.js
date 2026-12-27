@@ -80,6 +80,47 @@
     return null;
   }
 
+  // Test networks: wallets often suggest fees too low (or fail to estimate them), so the page suggests them.
+  async function fees() {
+    if (config.chainId === 137) return {};
+    const rpc = (method) => window.ethereum.request({ method, params: [] }).then(BigInt);
+    const gasPrice = await rpc("eth_gasPrice");
+    const tip = await rpc("eth_maxPriorityFeePerGas").catch(() => gasPrice);
+    const maxFeePerGas = (gasPrice * 13n) / 10n;
+    return { maxFeePerGas, maxPriorityFeePerGas: tip < maxFeePerGas ? tip : maxFeePerGas };
+  }
+
+  // Sends one transaction and waits a bounded time for it, so the page never hangs silently.
+  async function send(contract, method, args, prompt) {
+    const overrides = await fees();
+    const gas = await contract[method].estimateGas(...args);
+    const gasLimit = (gas * 12n) / 10n;
+    if (overrides.maxFeePerGas) {
+      const balance = await contract.runner.provider.getBalance(account);
+      if (balance < gasLimit * overrides.maxFeePerGas) {
+        throw new Shown(`No tiene suficiente POL para la comisión: necesita cerca de ${ethers.formatEther(gasLimit * overrides.maxFeePerGas)} POL.`);
+      }
+    }
+    say(prompt);
+    const tx = await contract[method](...args, { ...overrides, gasLimit });
+    say("Enviada. Esperando confirmación de la red…");
+    showTransaction(tx.hash);
+    try {
+      return await tx.wait(1, config.confirmationTimeoutMs || 180000);
+    } catch (error) {
+      if (error?.code !== "TIMEOUT") throw error;
+      throw new Shown("La red aún no confirma la transacción. Revísela en el explorador antes de repetir la compra.");
+    }
+  }
+
+  class Shown extends Error {}
+
+  function showTransaction(hash) {
+    $("tx").hidden = false;
+    $("tx-link").textContent = hash;
+    $("tx-link").href = `${config.explorer}/tx/${hash}`;
+  }
+
   async function ensureNetwork() {
     const chainId = `0x${config.chainId.toString(16)}`;
     if ((await window.ethereum.request({ method: "eth_chainId" })).toLowerCase() === chainId) return;
@@ -103,6 +144,7 @@
       sale.terms(), sale.paused(), sale.allowed(account), sale.contributed(account),
       sale.totalRaised(), ctg.balanceOf(config.saleAddress)
     ]);
+    $("saldo").textContent = usd(await usdc.balanceOf(account));
     price = terms.price;
     const walletLeft = terms.walletCap - spent;
     const saleLeft = terms.saleCap - raised;
@@ -135,6 +177,8 @@
     ctg = new ethers.Contract(saleCtg, erc20Abi, signer);
     say("");
     await load();
+    $("conectar").textContent = `Conectada: ${account.slice(0, 6)}…${account.slice(-4)}`;
+    $("conectar").disabled = true;
   }
 
   async function buy() {
@@ -152,13 +196,11 @@
       }
       if ((await usdc.balanceOf(account)) < cost) return say("No tiene suficiente USDC.");
       if ((await usdc.allowance(account, config.saleAddress)) < cost) {
-        say("Paso 1 de 2: autorice el USDC en su wallet.");
-        await (await usdc.approve(config.saleAddress, cost)).wait();
+        await send(usdc, "approve", [config.saleAddress, cost], "Paso 1 de 2: autorice el USDC en su wallet.");
       }
-      say("Confirme la compra en su wallet.");
-      const receipt = await (await sale.buy(amount, cost)).wait();
+      await send(sale, "buy", [amount, cost], "Confirme la compra en su wallet.");
       await load();
-      say(`Compra confirmada. Transacción ${receipt.hash}`);
+      say("Compra confirmada.");
     } finally {
       busy = false;
       refresh();
@@ -167,8 +209,15 @@
 
   function explain(error) {
     if (error?.code === "ACTION_REJECTED" || error?.code === 4001) return say("Operación cancelada en la wallet.");
-    const name = error?.revert?.name || sale?.interface.parseError(error?.data || "0x")?.name;
-    say(messages[name] || "No se pudo completar la operación. Intente de nuevo.");
+    if (error instanceof Shown) return say(error.message);
+    // A wallet rejection carries no contract error data; parsing an empty value would throw.
+    const data = typeof error?.data === "string" && error.data.length >= 10 ? error.data : null;
+    const name = error?.revert?.name || (data && sale?.interface.parseError(data)?.name);
+    if (messages[name]) return say(messages[name]);
+    // Keep the wallet's own reason visible: without it a failure cannot be diagnosed.
+    const detail = error?.info?.error?.data?.message || error?.info?.error?.message || error?.error?.message
+      || error?.shortMessage || error?.message || "sin detalle";
+    say(`No se pudo completar la operación. Detalle: ${String(detail).slice(0, 200)}`);
   }
 
   $("conectar").addEventListener("click", () => connect().catch(explain));

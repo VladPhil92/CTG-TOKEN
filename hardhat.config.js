@@ -7,7 +7,7 @@ require("hardhat-docgen");
 require("dotenv").config();
 
 const POLYGON_MAINNET_RPC = "https://polygon.drpc.org";
-const POLYGON_AMOY_RPC = "https://polygon-amoy.drpc.org";
+const POLYGON_AMOY_RPC = "https://polygon-amoy-bor-rpc.publicnode.com";
 const DEPRECATED_POLYGON_RPC_HOSTS = new Set([
   "polygon-rpc.com",
   "rpc-mainnet.polygon.technology",
