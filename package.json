@@ -11,6 +11,7 @@
     "test:accounting-remediation": "hardhat test test/CTGAccountingMainnetRemediation.test.js",
     "test:sale": "hardhat test test/CTGSale.test.js",
     "sale:simulate": "hardhat run scripts/sale/simulate-sale-fork.js --network hardhat",
+    "sale:plan-buyers": "node scripts/sale/plan-buyers.js",
     "sale:deploy-test": "hardhat run scripts/sale/deploy-test-sale.js --network amoy",
     "test:coverage": "hardhat coverage",
     "test:gas": "REPORT_GAS=true hardhat test",

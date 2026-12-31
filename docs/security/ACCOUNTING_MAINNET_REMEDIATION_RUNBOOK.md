@@ -65,10 +65,8 @@ The deployment transaction must be reviewed separately and the resulting impleme
 Run:
 
 ```bash
-npm run governance:verify-accounting -- \
-  --mode candidate \
-  --implementation <candidate> \
-  --out ctg-accounting-candidate.json
+ACCOUNTING_VERIFY_MODE=candidate ACCOUNTING_IMPLEMENTATION=<candidate> \
+ACCOUNTING_VERIFY_REPORT_PATH=ctg-accounting-candidate.json npm run governance:verify-accounting
 ```
 
 The verifier is read-only and must prove:
@@ -126,11 +124,8 @@ Do not alter candidate address, recorder address, salt, predecessor, or calldata
 Run:
 
 ```bash
-npm run governance:verify-accounting -- \
-  --mode target \
-  --implementation <candidate> \
-  --recorder <production-recorder> \
-  --out ctg-accounting-target.json
+ACCOUNTING_VERIFY_MODE=target ACCOUNTING_IMPLEMENTATION=<candidate> RECORDER_ADDRESS=<production-recorder> \
+ACCOUNTING_VERIFY_REPORT_PATH=ctg-accounting-target.json npm run governance:verify-accounting
 ```
 
 The target verification must prove:
