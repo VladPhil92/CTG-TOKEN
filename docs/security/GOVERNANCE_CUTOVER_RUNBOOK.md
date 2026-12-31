@@ -36,7 +36,7 @@ Before scheduling any role migration:
 5. Verify the Safe read-only:
 
 ```bash
-SAFE_ADDRESS=0x... npm run governance:verify -- --mode safe --safe "$SAFE_ADDRESS"
+SAFE_ADDRESS=0x... GOVERNANCE_VERIFY_MODE=safe npm run governance:verify
 ```
 
 No role migration should be scheduled until this gate passes.
@@ -78,7 +78,7 @@ After the delay, execute the exact pre-reviewed batch.
 Then verify:
 
 ```bash
-SAFE_ADDRESS=0x... npm run governance:verify -- --mode safe --safe "$SAFE_ADDRESS"
+SAFE_ADDRESS=0x... GOVERNANCE_VERIFY_MODE=safe npm run governance:verify
 ```
 
 The deployer EOA must no longer be the effective proposer/executor/canceller authority before Phase 2 proceeds.
@@ -103,7 +103,7 @@ This batch must produce the following target state:
 Run the target-state verifier:
 
 ```bash
-SAFE_ADDRESS=0x... npm run governance:verify -- --mode target --safe "$SAFE_ADDRESS" --out governance-target-report.json
+SAFE_ADDRESS=0x... GOVERNANCE_VERIFY_MODE=target GOVERNANCE_REPORT_PATH=governance-target-report.json npm run governance:verify
 ```
 
 A failed check blocks the governance cutover from being declared complete.

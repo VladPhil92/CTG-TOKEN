@@ -165,6 +165,10 @@ async function main() {
     console.log(`${finding.ok ? "PASS" : "FAIL"}: ${finding.message}`);
   }
 
+  if (safeInfo && safeInfo.owners.some((owner) => owner.toLowerCase() === deployer.toLowerCase())) {
+    console.log("WARN: the deployer EOA is still a Safe owner. Replace it with an independent signer after the cutover.");
+  }
+
   if (failed.length > 0) {
     throw new Error(`${failed.length} governance verification check(s) failed.`);
   }

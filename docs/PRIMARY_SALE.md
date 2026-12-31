@@ -12,6 +12,16 @@
 
 The liquidity share is sent to a wallet. Adding it to the pool is a separate, manual treasury action.
 
+## Verifying buyers
+
+`sale:plan-buyers` turns a list of addresses into a Safe Transaction Builder file for `setBuyers`. It signs nothing. The Safe needs `OPERATOR_ROLE` on the sale.
+
+```bash
+npm run sale:plan-buyers -- --sale 0x... --buyers buyers.txt [--remove]
+```
+
+`buyers.txt` holds one address per line. Keep it out of the repository: it identifies people.
+
 ## Offer price and market price
 
 The offer price is not a market price and guarantees no resale value.

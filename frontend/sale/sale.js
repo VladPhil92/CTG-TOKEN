@@ -220,6 +220,15 @@
     say(`No se pudo completar la operación. Detalle: ${String(detail).slice(0, 200)}`);
   }
 
+  async function watchCtg() {
+    await ensureNetwork();
+    await window.ethereum.request({
+      method: "wallet_watchAsset",
+      params: { type: "ERC20", options: { address: config.ctgAddress, symbol: "CTG", decimals: 18 } }
+    });
+  }
+
+  $("agregar").addEventListener("click", () => watchCtg().catch(explain));
   $("conectar").addEventListener("click", () => connect().catch(explain));
   $("comprar").addEventListener("click", () => buy().catch(explain));
   $("monto").addEventListener("input", refresh);

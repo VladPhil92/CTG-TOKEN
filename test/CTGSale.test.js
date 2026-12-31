@@ -2,6 +2,8 @@ const { expect } = require("chai");
 const { ethers, upgrades } = require("hardhat");
 const { time, loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
 
+const { buildBuyersBatch } = require("../scripts/sale/plan-buyers");
+
 const ctg = (value) => ethers.parseEther(String(value));
 const usd = (value) => ethers.parseUnits(String(value), 6);
 
@@ -119,6 +121,16 @@ describe("CTGSale", function () {
 
     await sale.connect(safe).recover(token.target, safe.address, ctg(100_000));
     expect(await token.balanceOf(safe.address)).to.equal(ctg(100_000));
+  });
+
+  it("builds a Safe batch that authorizes exactly the listed buyers", async function () {
+    const { sale, operator, buyer, outsider } = await loadFixture(fixture);
+    const batch = buildBuyersBatch(sale.target, `${buyer.address}\n# note\n\n${outsider.address}\n`, true, 1337);
+    await operator.sendTransaction({ to: batch.transactions[0].to, data: batch.transactions[0].data });
+    expect(await sale.allowed(buyer.address)).to.equal(true);
+    expect(await sale.allowed(outsider.address)).to.equal(true);
+    expect(() => buildBuyersBatch(sale.target, "0x123", true)).to.throw("line 1");
+    expect(() => buildBuyersBatch(sale.target, `${buyer.address}\n${buyer.address}`, true)).to.throw("Duplicate");
   });
 
   it("rejects an invalid split or recipient", async function () {
