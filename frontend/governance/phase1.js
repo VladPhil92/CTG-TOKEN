@@ -10,6 +10,12 @@
     safe: "0xcb532bF5D295492C512F81Bc538621F2454fA70E",
     deployer: "0x0c041D358f98c7059c1635D32a3E4b728cab6534"
   };
+  // The signers the Safe moved to with its transaction nonce 1 (2-of-3).
+  const SIGNERS = [
+    "0xBcD7973E22A932b1808b85E566Fb7dE2aFcE8e44",
+    "0x3840165490Ec5Fb7dBb3b2B47ed9Af60D2F84270",
+    "0x0c041D358f98c7059c1635D32a3E4b728cab6534"
+  ];
   const DELAY = 172800;
   const abi = [
     "function grantRole(bytes32 role,address account)",
@@ -50,12 +56,12 @@
     };
   }
 
-  return { ACTORS, DELAY, abi, build };
+  return { ACTORS, SIGNERS, DELAY, abi, build };
 });
 
 if (typeof document !== "undefined") (function () {
   const { ethers } = window;
-  const { ACTORS, abi, build } = window.CTGPhase1;
+  const { ACTORS, SIGNERS, abi, build } = window.CTGPhase1;
   const $ = (id) => document.getElementById(id);
   const plan = build();
   let signer;
@@ -89,13 +95,14 @@ if (typeof document !== "undefined") (function () {
     const [owners, threshold, nonce, state] = await Promise.all([
       safe.getOwners(), safe.getThreshold(), safe.nonce(), timelock.getOperationState(plan.operationId)
     ]);
-    if (owners.length < 3 || threshold < 2n) throw new Error("El Safe no está en 2 de 3 o más. No firme.");
-    return { timelock, state: Number(state), nonce };
+    const safeOk = threshold === 2n && owners.length === SIGNERS.length &&
+      SIGNERS.every((signer) => owners.includes(signer));
+    return { timelock, state: Number(state), nonce, safeOk };
   }
 
   // OpenZeppelin states: 0 unset, 1 waiting, 2 ready, 3 done.
   async function refresh() {
-    const { timelock, state, nonce } = await read();
+    const { timelock, state, nonce, safeOk } = await read();
     let detail = "Sin programar.";
     if (state === 1) {
       const at = Number(await timelock.getTimestamp(plan.operationId));
@@ -103,15 +110,19 @@ if (typeof document !== "undefined") (function () {
     }
     if (state === 2) detail = "Lista para ejecutar.";
     if (state === 3) detail = "Ejecutada. El Safe ya controla el Timelock.";
+    if (!safeOk && state !== 3) detail += " El Safe no tiene los firmantes esperados: no programe ni ejecute; puede cancelar.";
     say(detail);
-    $("programar").disabled = state !== 0;
+    $("programar").disabled = !(state === 0 && safeOk);
     $("cancelar").disabled = state !== 1 && state !== 2;
-    // A third Safe execution means the post-change signing test has been run.
-    $("ejecutar").disabled = !(state === 2 && nonce >= 3n && $("probado").checked);
+    // The move to these signers was Safe nonce 1, so nonce 3 or more means a
+    // later transaction has executed under them.
+    $("ejecutar").disabled = !(state === 2 && safeOk && nonce >= 3n && $("probado").checked);
   }
 
-  async function send(data, label) {
-    await read();
+  // Cancelling is the way out, so it must not depend on the Safe being healthy.
+  async function send(data, label, needsSafe = true) {
+    const { safeOk } = await read();
+    if (needsSafe && !safeOk) throw new Error("El Safe no tiene los firmantes esperados. No firme.");
     const request = { to: ACTORS.timelock, data, value: 0n };
     await signer.estimateGas(request); // Fails here if the Timelock would reject it.
     say(`Confirme en su wallet: ${label}.`);
@@ -132,6 +143,6 @@ if (typeof document !== "undefined") (function () {
   $("probado").addEventListener("change", () => signer && refresh().catch(fail));
   $("programar").addEventListener("click", () => send(plan.schedule, "programar la Fase 1").catch(fail));
   $("cancelar").addEventListener("click", () => send(
-    new ethers.Interface(abi).encodeFunctionData("cancel", [plan.operationId]), "cancelar la Fase 1").catch(fail));
+    new ethers.Interface(abi).encodeFunctionData("cancel", [plan.operationId]), "cancelar la Fase 1", false).catch(fail));
   $("ejecutar").addEventListener("click", () => send(plan.execute, "EJECUTAR la Fase 1 (sin marcha atrás)").catch(fail));
 })();
