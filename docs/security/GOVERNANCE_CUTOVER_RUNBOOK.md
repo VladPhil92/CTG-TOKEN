@@ -134,3 +134,7 @@ Only after the governance target is verified should the project proceed to the n
 - Never introduce automatic mainnet deployment or upgrade on `push` or `pull_request`.
 - Never regenerate calldata after it has been reviewed without repeating review and operation-ID verification.
 - Never declare the cutover complete from documentation alone; confirm it with read-only on-chain checks.
+
+## Phase 1 signing page
+
+`frontend/governance/` rebuilds the Phase 1 batch in the browser, checks its operation id against the Timelock and lets the deployer schedule, cancel or execute it. `test/GovernancePhase1Page.test.js` keeps it identical to `governance:plan`. It is bound to one Safe address; change the Safe and both must be reviewed again. Execute stays locked until the Safe nonce shows a transaction after the move to 2-of-3, and the operator confirms the signing test.
