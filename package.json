@@ -48,6 +48,7 @@
     "governance:test": "hardhat test test/GovernanceConvergence.test.js test/GovernanceOperationalPlan.test.js",
     "governance:plan": "node scripts/governance/plan-mainnet-convergence.js",
     "governance:plan-operational": "node scripts/governance/plan-operational-roles.js",
+    "governance:safe-files": "node scripts/governance/build-safe-files.js",
     "governance:verify-operational": "hardhat run scripts/governance/verify-operational-roles.js --network polygon",
     "governance:simulate-cutover": "hardhat run scripts/governance/simulate-cutover-fork.js --network hardhat",
     "governance:verify": "hardhat run scripts/governance/verify-mainnet-governance.js --network polygon",

@@ -138,3 +138,7 @@ Only after the governance target is verified should the project proceed to the n
 ## Phase 1 signing page
 
 `frontend/governance/` rebuilds the Phase 1 batch in the browser, checks its operation id against the Timelock and lets the deployer schedule, cancel or execute it. `test/GovernancePhase1Page.test.js` keeps it identical to `governance:plan`. It is bound to one Safe address; change the Safe and both must be reviewed again. Execute stays locked until the Safe nonce shows a transaction after the move to 2-of-3, and the operator confirms the signing test.
+
+## Safe files for Phases 2 and 3
+
+`npm run governance:safe-files -- --safe 0x... --fee-bps <current fee>` writes one Safe Transaction Builder file to schedule and one to execute each phase, with the same calldata as the reviewed plans. Read the fee from `transferFeePercentage()` right before generating Phase 3. Load a phase only after the previous one has executed.
