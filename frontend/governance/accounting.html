@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTG: corrección de contabilidad</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    button { font-size: 1rem; padding: .6rem 1rem; margin: .5rem .5rem 0 0; }
+    .aviso { border-left: 4px solid #c77700; padding-left: .75rem; }
+    #estado { font-weight: 600; }
+    #estado, #tx, code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Corrección de contabilidad (paso A)</h1>
+  <p class="aviso"><strong>Red principal.</strong> Cambia el código del contrato de contabilidad. No mueve CTG ni otros fondos.</p>
+  <p>Qué hace: impide que cualquiera escriba registros y deja de anotar cada transferencia como si 1 CTG valiera 1 USD. Los registros anteriores se conservan y no se crean automáticos nuevos hasta configurar una fuente de precio.</p>
+  <button id="conectar" type="button">Conectar wallet principal</button>
+  <p id="estado" role="status"></p>
+  <button id="desplegar" type="button" disabled>1. Desplegar versión nueva</button>
+  <button id="actualizar" type="button" disabled>2. Activar versión nueva</button>
+  <p><label>Dirección de la versión nueva (se llena sola):<br><input id="implementacion" type="text" size="46" spellcheck="false"></label></p>
+  <p id="tx"></p>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.15.0/dist/ethers.umd.min.js" integrity="sha384-OwtfwhPoP4aGLIw192UbPWjNbSkb7AllEbIhEJ01Yp8MxhNLLNUMA+DSjh6Zct05" crossorigin="anonymous"></script>
+  <script src="accounting-bytecode.js"></script>
+  <script src="accounting.js"></script>
+</body>
+</html>
